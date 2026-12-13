@@ -1,0 +1,65 @@
+{
+  "QHUD": {
+    "More": "More",
+    "EndTurn": "End turn",
+    "LockHint": "Middle-click to lock",
+    "CloseHint": "Right-click or Esc to close",
+    "EconomyToggle": "Click to mark as used or available",
+    "Settings": {
+      "Position": {
+        "Name": "Position",
+        "Hint": "Where the bar sits. Free remembers where you drag it.",
+        "Bottom": "Bottom center, above the hotbar",
+        "Top": "Top center",
+        "Free": "Free (drag the grip)"
+      },
+      "Show": {
+        "Name": "When to show the bar",
+        "Hint": "The bar always floats above the canvas and never moves Foundry's interface.",
+        "Selected": "When a token is selected (or your character)",
+        "Combat": "Only during combat",
+        "Manual": "Only with the keyboard shortcut"
+      },
+      "HoverDelay": {
+        "Name": "Flyout opening delay (ms)",
+        "Hint": "How long the pointer must rest on a button before its flyout opens."
+      },
+      "Accent": {
+        "Name": "Accent color",
+        "Hint": "Used for available actions, spell slots and the locked flyout border. Ignored while Carolingian UI is active: the bar then uses its theme color."
+      },
+      "Macros": {
+        "Name": "Macro button",
+        "Hint": "Adds a Macros button to the bar that opens the macros of the current hotbar page."
+      },
+      "HideHotbar": {
+        "Name": "Hide Foundry's hotbar",
+        "Hint": "Hides the hotbar to free the bottom of the screen. The 1-0 keys keep running your macros, and the Macros button shows them."
+      },
+      "KeyHints": {
+        "Name": "Key hints in tooltips",
+        "Hint": "Adds one line of mouse and key hints to item tooltips, such as which click uses an item and which opens its sheet."
+      },
+      "ReactionsInBar": {
+        "Name": "Reactions in the bar",
+        "Hint": "When an automation module offers you a reaction, choose it in the bar instead of a window: the Reaction column lights up and a strip shows the time left. If the bar is hidden or shows another character, the window still appears."
+      }
+    },
+    "Keybinding": {
+      "Toggle": "Show or hide Quickened HUD",
+      "Lock": "Lock or unlock the open flyout"
+    },
+    "Macros": "Macros",
+    "MacroPage": "Page {page}",
+    "MacroHint": "The 1-0 keys run these macros even with the hotbar hidden.",
+    "Waiting": "Waiting for rolls",
+    "MacroDrop": "Drop a macro, item or spell here",
+    "WaitingCount": "Waiting: {count}",
+    "Prompt": {
+      "Title": "Reaction",
+      "Decline": "No reaction",
+      "Notice": "Reactions are now offered in the bar: the Reaction column lights up and a strip above the bar counts down. Answer there before time runs out. If the bar is hidden or shows another character, the usual window appears instead."
+    },
+    "CounterHint": "Click: spend one. Shift+click: restore one."
+  }
+}

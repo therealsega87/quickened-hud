@@ -1,0 +1,96 @@
+/* Quickened HUD: dnd5e adapter styles. Loaded only on dnd5e worlds. */
+
+/* Spells button */
+.qhud-spells { width: auto; min-width: 84px; padding: 0 8px; gap: 8px; justify-content: flex-start; font-size: 18px; background: #2d2238; }
+.qhud-dots { display: flex; flex-direction: column; gap: 2px; }
+.qhud-dotrow { display: flex; align-items: center; gap: 2px; font-size: 9px; line-height: 8px; color: var(--qhud-subtle); }
+.qhud-dotrow b { width: 7px; font-weight: 400; }
+.qhud-dotrow i, .qhud-pips i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--qhud-subtle);
+}
+.qhud-dotrow i.full, .qhud-pips i.full { background: var(--qhud-accent); border-color: var(--qhud-accent); }
+.qhud-dotrow i.pact.full, .qhud-pips i.pact.full { background: #a07ee0; border-color: #a07ee0; }
+
+/* Spells flyout */
+.qhud-lvls { display: flex; gap: 12px; min-height: 0; overflow-x: auto; }
+.qhud-lvl { display: flex; flex-direction: column; width: 210px; min-height: 0; }
+.qhud-lvl-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--color-light-3, #e7d1b1);
+  border-bottom: 1px solid var(--qhud-border);
+}
+.qhud-pips { display: flex; gap: 3px; margin-left: auto; }
+.qhud-tag {
+  flex: none;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+  border: 1px solid var(--qhud-border-hover);
+  border-radius: 3px;
+  color: var(--color-light-3, #e7d1b1);
+}
+.qhud-tag.bonus { border-color: #4a9c50; color: #8fd694; }
+.qhud-tag.reaction { border-color: #8a6bc7; color: #c4adf0; }
+.qhud-ups { display: flex; gap: 3px; padding-right: 4px; }
+.qhud-up {
+  width: 19px;
+  height: 19px;
+  border-radius: 3px;
+  border: 1px solid var(--qhud-border-hover);
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+  color: var(--color-light-3, #e7d1b1);
+}
+.qhud-up.pact { border-color: #8a6bc7; }
+#quickened-hud-flyout .qhud-up:hover { background: var(--qhud-accent); border-color: var(--qhud-accent); color: var(--color-cool-5, #0b0a13); font-weight: 600; }
+
+/* Light interface */
+.theme-light .qhud-spells { background: #e6dcef; }
+.theme-light .qhud-spells { color: var(--color-dark-2, #2a2a2a); }
+.theme-light .qhud-lvl-head { color: var(--color-dark-3, #444); }
+.theme-light .qhud-tag, .theme-light .qhud-up { color: var(--color-dark-3, #444); }
+.theme-light .qhud-tag.bonus { color: #2f7a35; }
+.theme-light .qhud-tag.reaction { color: #6a4bb0; }
+
+/* Death saves */
+.qhud-death { flex-direction: column; gap: 2px; border-color: #b33a2c; font-size: 13px; color: #e0705f; }
+.qhud-death-marks { font-size: 0; line-height: 0; }
+.qhud-death-marks i { display: inline-block; width: 6px; height: 6px; margin: 1px; border-radius: 50%; border: 1px solid var(--qhud-subtle); }
+.qhud-death-marks i.ok.full { background: #4a9c50; border-color: #4a9c50; }
+.qhud-death-marks i.ko.full { background: #b33a2c; border-color: #b33a2c; }
+
+/* Checks flyout */
+.qhud-check-row { height: 26px; padding: 0 4px; font-size: 13px; }
+.qhud-check-cols { display: flex; gap: 6px; margin-left: auto; }
+.qhud-check-cols span { width: 34px; text-align: center; }
+.qhud-roll {
+  width: 34px;
+  height: 20px;
+  border-radius: 3px;
+  border: 1px solid var(--qhud-border-hover);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+.qhud-roll.prof { border-color: var(--qhud-accent); color: var(--qhud-accent); }
+#quickened-hud-flyout .qhud-roll:hover { background: var(--qhud-accent); border-color: var(--qhud-accent); color: var(--color-cool-5, #0b0a13); }
+.qhud-skill { height: 24px; font-size: 12px; }
+.qhud-skill small { color: var(--qhud-subtle); font-size: 10px; text-transform: uppercase; }
+.qhud-skill b { width: 26px; text-align: right; font-weight: 600; }
+.qhud-prof { width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1px solid var(--qhud-subtle); }
+.qhud-prof.p05 { background: linear-gradient(90deg, var(--qhud-accent) 50%, transparent 50%); border-color: var(--qhud-accent); }
+.qhud-prof.p1 { background: var(--qhud-accent); border-color: var(--qhud-accent); }
+.qhud-prof.p2 { background: var(--qhud-accent); border-color: var(--qhud-accent); box-shadow: 0 0 0 2px var(--qhud-bg), 0 0 0 3px var(--qhud-accent); }
+.theme-light .qhud-death { color: #a02a1e; }
+.qhud-check-row .qhud-row-name { flex: 1; }
+.qhud-check-row .qhud-roll + .qhud-roll { margin-left: 6px; }

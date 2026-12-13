@@ -1,0 +1,58 @@
+{
+  "QHUD": {
+    "Action": "Action",
+    "Bonus": "Bonus",
+    "Reaction": "Reaction",
+    "Spells": "Spells",
+    "Basic": "Basic",
+    "Cantrips": "Cantrips",
+    "Level": "Level {level}",
+    "AtWill": "At will",
+    "CastAt": "Cast at level {level}",
+    "NoSlots": "No spell slots left for {name}.",
+    "TakesAction": "{name} takes the {action} action.",
+    "Basics": {
+      "Dash": "Dash",
+      "Disengage": "Disengage",
+      "Dodge": "Dodge",
+      "Help": "Help",
+      "Hide": "Hide",
+      "Ready": "Ready"
+    },
+    "Tag": {
+      "Bonus": "B",
+      "Reaction": "R",
+      "Concentration": "C",
+      "Ritual": "Rit"
+    },
+    "Keys": {
+      "Use": "Click: use",
+      "Dialog": "Shift: dialog",
+      "AdvDis": "Alt / Ctrl: adv. / dis.",
+      "Sheet": "Right-click: sheet"
+    },
+    "Settings": {
+      "SkipDialog": {
+        "Name": "Skip the dnd5e usage dialog when no choice is needed",
+        "Hint": "Attacks, saves, damage, healing and utility activities are used at once. Activities that need a choice still open the dialog."
+      }
+    },
+    "MidiTimeoutLow": "Midi-QOL gives {seconds} seconds to choose a reaction; at least 10 is recommended. {who} can raise “Reaction check timeout” in Midi-QOL’s settings.",
+    "MidiTimeoutWhoGM": "You",
+    "MidiTimeoutWhoPlayer": "Your GM",
+    "Legendary": "Legendary",
+    "LegendaryResistance": "Legendary resistance. Click: spend one. Shift+click: restore one.",
+    "ConcentrationHint": "Concentrating on {name}. Click to end concentration.",
+    "EndConcentration": "End concentration?",
+    "DeathSave": "Death save",
+    "DeathSaveHint": "Roll a death saving throw. Top row: successes; bottom row: failures.",
+    "Initiative": "Initiative",
+    "InitiativeHint": "Roll initiative",
+    "Checks": "Checks",
+    "Abilities": "Abilities",
+    "Check": "Check",
+    "Save": "Save",
+    "Skills": "Skills",
+    "Passive": "Passive {value}"
+  }
+}
