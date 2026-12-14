@@ -1,0 +1,32 @@
+# Attaches module.json and quickened-hud.zip to every release you publish on GitHub.
+# It never creates a release. Tag the release "v" + the version in module.json (e.g. v0.1.8).
+name: Release assets
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches module.json
+        run: |
+          VERSION=$(jq -r .version module.json)
+          if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match module.json version $VERSION"
+            exit 1
+          fi
+
+      - name: Build the module zip
+        run: zip -r quickened-hud.zip module.json README.md CHANGELOG.md ADAPTERS.md LICENSE lang scripts styles systems
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" module.json quickened-hud.zip --clobber
