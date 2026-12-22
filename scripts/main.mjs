@@ -11,6 +11,8 @@ import { MODULE_ID, applyHotbarVisibility, getSetting, registerSettings, registe
 import { getCombatant, getEconomy, isActorsTurn, setEconomyAdapter, setSpent } from "./core/economy.mjs";
 import { QuickenedHud } from "./core/hud.mjs";
 import { findSystem } from "./core/systems.mjs";
+import { descriptionClass, migrateAppearance, registerAppearance } from "./core/appearance.mjs";
+import { offerReaction, setupOffers } from "./core/offers.mjs";
 import { esc, flyoutHeader, keyHints, loadLanguage, loadStyles, t, whilePlacing } from "./core/helpers.mjs";
 
 /** @type {QuickenedHud|null} */
@@ -20,6 +22,7 @@ let system = null;
 const rerender = () => hud?.render();
 
 Hooks.once("init", () => {
+  registerAppearance(rerender);
   registerSettings(rerender);
 
   game.keybindings.register(MODULE_ID, "toggle", {
@@ -36,7 +39,7 @@ Hooks.once("init", () => {
     editable: [],
     onDown: () => {
       if ( !hud?.flyout.isOpen ) return false;
-      hud.flyout.toggleLock();
+      hud.flyout.togglePin();
       return true;
     }
   });
@@ -66,21 +69,24 @@ Hooks.once("ready", async () => {
     isOnBar: actor => !!hud?.isShowing(actor),
     getCombatant, getEconomy, setSpent, isActorsTurn,
     whilePlacing, loadStyles, loadLanguage,
-    esc, t, keyHints, header: flyoutHeader
+    esc, t, keyHints, descriptionClass, header: flyoutHeader
   };
   await adapter.init?.(context);
   setEconomyAdapter(adapter);
 
   applyHotbarVisibility(getSetting("hideHotbar"));
+  await migrateAppearance();
   hud = new QuickenedHud(adapter);
+  setupOffers({ isOnBar: context.isOnBar, rerender });
   const mod = game.modules.get(MODULE_ID);
-  if ( mod ) mod.api = { hud, adapter };
+  if ( mod ) mod.api = { hud, adapter, offerReaction };
 
   // "Only with the shortcut": start hidden
   if ( (getSetting("show") === "manual") && !game.settings.get(MODULE_ID, "hidden") ) {
     game.settings.set(MODULE_ID, "hidden", true);
   }
   hud.render();
+  Hooks.callAll("quickened-hud.ready", mod?.api);
 });
 
 /* -------------------------------------------- */

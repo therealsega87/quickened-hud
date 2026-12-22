@@ -2,7 +2,7 @@
   "QHUD": {
     "More": "More",
     "EndTurn": "End turn",
-    "LockHint": "Middle-click to lock",
+    "LockHint": "Middle-click to keep open",
     "CloseHint": "Right-click or Esc to close",
     "EconomyToggle": "Click to mark as used or available",
     "Settings": {
@@ -24,10 +24,6 @@
         "Name": "Flyout opening delay (ms)",
         "Hint": "How long the pointer must rest on a button before its flyout opens."
       },
-      "Accent": {
-        "Name": "Accent color",
-        "Hint": "Used for available actions, spell slots and the locked flyout border. Ignored while Carolingian UI is active: the bar then uses its theme color."
-      },
       "Macros": {
         "Name": "Macro button",
         "Hint": "Adds a Macros button to the bar that opens the macros of the current hotbar page."
@@ -47,7 +43,7 @@
     },
     "Keybinding": {
       "Toggle": "Show or hide Quickened HUD",
-      "Lock": "Lock or unlock the open flyout"
+      "Lock": "Keep the open flyout open, or let it go"
     },
     "Macros": "Macros",
     "MacroPage": "Page {page}",
@@ -60,6 +56,30 @@
       "Decline": "No reaction",
       "Notice": "Reactions are now offered in the bar: the Reaction column lights up and a strip above the bar counts down. Answer there before time runs out. If the bar is hidden or shows another character, the usual window appears instead."
     },
-    "CounterHint": "Click: spend one. Shift+click: restore one."
+    "CounterHint": "Click: spend one. Shift+click: restore one.",
+    "Appearance": {
+      "Title": "Appearance",
+      "Open": "Customize",
+      "Hint": "Theme, accent color, size, transparency and where item descriptions open.",
+      "Preview": "Changes show on the bar as you make them. Select a token to see it.",
+      "Theme": "Theme",
+      "ThemeAuto": "Follow Foundry",
+      "ThemeDark": "Dark",
+      "ThemeLight": "Light",
+      "AccentMode": "Accent color",
+      "AccentAuto": "Automatic",
+      "AccentCustom": "Custom",
+      "AccentHint": "Automatic uses Carolingian UI's color when that module is active, orange otherwise.",
+      "Accent": "Custom color",
+      "Scale": "Size (%)",
+      "Opacity": "Opacity (%)",
+      "Descriptions": "Item descriptions",
+      "DescItem": "Next to the item",
+      "DescLeft": "Top left corner",
+      "DescRight": "Top right corner",
+      "DescHint": "A corner keeps the map and the flyouts clear.",
+      "Reset": "Defaults",
+      "Save": "Save"
+    }
   }
 }

@@ -1,12 +1,13 @@
-/* Quickened HUD: Foundry v14 native look, no !important. */
+/* Quickened HUD: Foundry v14 native look. */
 
 #quickened-hud,
 #quickened-hud-flyout {
   --qhud-accent: #ee9b3a;
-  --qhud-bg: var(--color-cool-5-90, rgba(11, 10, 19, 0.9));
+  --qhud-opacity: 90%;
+  --qhud-base: var(--color-cool-5, #0b0a13);
+  --qhud-bg: color-mix(in srgb, var(--qhud-base) var(--qhud-opacity), transparent);
   --qhud-border: var(--color-cool-4, #302831);
   --qhud-border-hover: var(--color-cool-3, #584a75);
-  --qhud-locked: var(--color-warm-2, #c9593f);
   --qhud-text: var(--color-text-primary, #efe6d8);
   --qhud-subtle: var(--color-text-subtle, #9f8475);
   --qhud-slot: 44px;
@@ -229,7 +230,7 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
   box-shadow: 0 0 4px #000;
   overflow: hidden;
 }
-#quickened-hud-flyout.locked { border-color: var(--qhud-locked); }
+#quickened-hud-flyout.pinned { border-color: var(--qhud-accent); }
 
 .qhud-fly-head {
   display: flex;
@@ -240,11 +241,11 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
   font-size: 18px;
 }
 .qhud-fly-head small { margin-left: auto; font-family: var(--font-sans, sans-serif); font-size: 11px; color: var(--qhud-subtle); }
-.qhud-lock-icon { display: none; font-size: 11px; color: var(--qhud-locked); }
-.qhud-hint-locked { display: none; }
-#quickened-hud-flyout.locked .qhud-lock-icon,
-#quickened-hud-flyout.locked .qhud-hint-locked { display: inline; }
-#quickened-hud-flyout.locked .qhud-hint-open { display: none; }
+.qhud-lock-icon { display: none; font-size: 11px; color: var(--qhud-accent); }
+.qhud-hint-pinned { display: none; }
+#quickened-hud-flyout.pinned .qhud-lock-icon,
+#quickened-hud-flyout.pinned .qhud-hint-pinned { display: inline; }
+#quickened-hud-flyout.pinned .qhud-hint-open { display: none; }
 
 .qhud-count { font-size: 11px; color: var(--qhud-subtle); white-space: nowrap; }
 .qhud-count em { font-style: normal; color: var(--qhud-accent); }
@@ -292,8 +293,8 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 }
 @keyframes qhud-wait { 50% { box-shadow: 0 0 1px var(--qhud-accent); } }
 @media (prefers-reduced-motion: reduce) { .qhud-wait { animation: none; } }
-#quickened-hud.incapacitated .qhud-col:not(.qhud-keep),
-#quickened-hud.incapacitated .qhud-end { filter: grayscale(1); opacity: 0.4; pointer-events: none; }
+/* Buttons marked "keep" (checks, death saves, macros), End turn and an offered reaction stay usable */
+#quickened-hud.incapacitated .qhud-col:not(.qhud-keep, .prompted) { filter: grayscale(1); opacity: 0.4; pointer-events: none; }
 
 /* -------------------------------------------- */
 /*  Light interface                             */
@@ -301,12 +302,11 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 
 #quickened-hud.theme-light,
 #quickened-hud-flyout.theme-light {
-  --qhud-bg: rgba(247, 243, 232, 0.94);
+  --qhud-base: #f7f3e8;
   --qhud-border: var(--color-light-5, #9f8475);
   --qhud-border-hover: var(--color-warm-2, #c9593f);
   --qhud-text: var(--color-dark-2, #2a2a2a);
   --qhud-subtle: var(--color-dark-5, #6b6b6b);
-  --qhud-locked: var(--color-warm-2, #c9593f);
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
 }
 .theme-light .qhud-label { background: var(--color-light-1, #f7f3e8); color: var(--color-dark-3, #444); }
@@ -393,3 +393,13 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 .qhud-counter { display: inline-flex; gap: 2px; margin-left: 2px; cursor: pointer; }
 .qhud-counter i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--qhud-subtle); }
 .qhud-counter i.full { background: var(--qhud-accent); border-color: var(--qhud-accent); }
+
+/* Item descriptions in a fixed corner. Foundry places its tooltip with inline styles, hence !important. */
+#tooltip.qhud-corner {
+  top: var(--qhud-corner-top, 60px) !important;
+  bottom: auto !important;
+  max-height: calc(100vh - var(--qhud-corner-top, 60px) - 12px);
+  overflow: hidden;
+}
+#tooltip.qhud-corner-left { left: var(--qhud-corner-left, 80px) !important; right: auto !important; }
+#tooltip.qhud-corner-right { left: auto !important; right: var(--qhud-corner-right, 80px) !important; }

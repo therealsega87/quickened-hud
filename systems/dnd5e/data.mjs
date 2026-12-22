@@ -102,20 +102,21 @@ function toEntry(item, activity) {
 export function getColumnEntries(actor, { first=[] }={}) {
   const columns = { action: [], bonus: [], reaction: [], legendary: [] };
   const seen = new Set();
-  const push = (item, activity) => {
+  const push = (item, activity, column=null) => {
     if ( !item ) return;
     // An item with a single activity is the same entry with or without it
     if ( !activity && (item.system.activities?.size === 1) ) activity = item.system.activities.contents[0];
     const key = `${item.id}.${activity?.id ?? ""}`;
     if ( seen.has(key) ) return;
     const entry = toEntry(item, activity);
-    if ( !(entry.activation in columns) ) return;
+    column ??= entry.activation;
+    if ( !(column in columns) ) return;
     seen.add(key);
-    columns[entry.activation].push(entry);
+    columns[column].push(entry);
   };
 
-  // 0. What must come first, such as the reactions Midi-QOL is offering right now
-  for ( const { item, activity } of first ) push(item, activity);
+  // 0. Reactions on offer right now, whatever their activation (some use "special")
+  for ( const { item, activity } of first ) push(item, activity, "reaction");
   const fromFirst = seen.size;
 
   // 1. Favorites from the dnd5e sheet

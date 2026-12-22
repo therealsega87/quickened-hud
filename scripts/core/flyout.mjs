@@ -2,13 +2,15 @@
  * Flyouts: panels that open over a bar button.
  *
  * - Resting the pointer on a button opens its flyout after the "hoverDelay" setting.
- * - Moving more than LEAVE_BUFFER px away from both closes an unlocked flyout.
- * - A click or middle click locks it open (accent border); a locked flyout stays until
- *   a right click on it, Esc, or another click on its button.
- * - On touch screens a tap opens it already locked.
+ * - Moving more than LEAVE_BUFFER px away from both closes it.
+ * - A click (or tap) on the button locks it: it stays while the pointer moves away, and closes once
+ *   something in it is used.
+ * - A middle click or Shift+click pins it (accent border and lock): it also stays after a use.
+ * - A right click on it, Esc or another click on its button closes it.
  */
 import { getSetting } from "./settings.mjs";
 import { dropOrphanTooltip } from "./helpers.mjs";
+import { getAppearance } from "./appearance.mjs";
 
 const LEAVE_BUFFER = 50;
 
@@ -29,7 +31,7 @@ export class Flyout {
     this.element.hidden = true;
     document.body.append(this.element);
 
-    /** @type {{id: string, trigger: HTMLElement, locked: boolean}|null} */
+    /** @type {{id: string, trigger: HTMLElement, locked: boolean, pinned: boolean}|null} */
     this.state = null;
     this._timer = null;
 
@@ -39,7 +41,7 @@ export class Flyout {
     this.element.addEventListener("auxclick", ev => {
       if ( ev.button !== 1 ) return;
       ev.preventDefault();
-      this.toggleLock();
+      this.togglePin();
     });
     this._onPointerMove = this.#onPointerMove.bind(this);
     this._onKeyDown = this.#onKeyDown.bind(this);
@@ -73,16 +75,17 @@ export class Flyout {
    * @param {HTMLElement} trigger
    * @param {object} [options]
    * @param {boolean} [options.locked]
+   * @param {boolean} [options.pinned]  Implies locked.
    */
-  open(trigger, { locked=false }={}) {
+  open(trigger, { locked=false, pinned=false }={}) {
     clearTimeout(this._timer);
     const id = trigger.dataset.flyout;
     const content = this.build(id);
     if ( !content ) return this.close();
-    this.state = { id, trigger, locked };
+    this.state = { id, trigger, locked: locked || pinned, pinned };
     this.#fill(content);
     this.element.hidden = false;
-    this.element.classList.toggle("locked", locked);
+    this.element.classList.toggle("pinned", pinned);
     for ( const t of document.querySelectorAll("#quickened-hud [data-flyout]") ) t.classList.toggle("active", t === trigger);
     this.#position();
   }
@@ -111,24 +114,28 @@ export class Flyout {
     this.state.trigger?.classList.remove("active");
     this.state = null;
     this.element.hidden = true;
-    this.element.classList.remove("locked");
+    this.element.classList.remove("pinned");
     this.element.replaceChildren();
     dropOrphanTooltip();
   }
 
-  toggleLock() {
+  /** Pin the open flyout, or let it go: unpinned, it closes when the pointer leaves. */
+  togglePin() {
     if ( !this.state ) return;
-    this.state.locked = !this.state.locked;
-    this.element.classList.toggle("locked", this.state.locked);
+    const pinned = !this.state.pinned;
+    this.state.pinned = this.state.locked = pinned;
+    this.element.classList.toggle("pinned", pinned);
   }
 
   /** Lock if open on this trigger, otherwise open locked. */
   openLocked(trigger) {
-    if ( this.state?.trigger === trigger ) {
-      this.state.locked = true;
-      this.element.classList.add("locked");
-    }
+    if ( this.state?.trigger === trigger ) this.state.locked = true;
     else this.open(trigger, { locked: true });
+  }
+
+  /** Close after something in it was used, unless pinned. */
+  used() {
+    if ( !this.state?.pinned ) this.close();
   }
 
   /* -------------------------------------------- */
@@ -145,6 +152,10 @@ export class Flyout {
     const t = trigger.getBoundingClientRect();
     const bar = document.getElementById("quickened-hud")?.getBoundingClientRect() ?? t;
     const el = this.element;
+    const scale = getAppearance().scale / 100;
+    el.style.transformOrigin = "0 0";
+    el.style.transform = `scale(${scale})`;
+    el.style.maxWidth = `${(window.innerWidth - 16) / scale}px`;
     el.style.left = "0px";
     el.style.top = "0px";
     el.style.maxHeight = "";
@@ -154,7 +165,8 @@ export class Flyout {
     const spaceBelow = window.innerHeight - bar.bottom - margin * 2;
     const above = spaceAbove >= Math.min(f.height, spaceBelow) || spaceAbove > spaceBelow;
     const maxH = Math.max(120, Math.min(window.innerHeight * 0.6, above ? spaceAbove : spaceBelow));
-    el.style.maxHeight = `${maxH}px`;
+    // Rectangles are measured scaled, max-height applies before scaling
+    el.style.maxHeight = `${maxH / scale}px`;
     const h = Math.min(f.height, maxH);
     let left = t.left + (t.width / 2) - (f.width / 2);
     left = Math.max(margin, Math.min(left, window.innerWidth - f.width - margin));
@@ -163,7 +175,7 @@ export class Flyout {
     el.style.top = `${Math.round(top)}px`;
   }
 
-  /** Close an unlocked flyout once the pointer is more than 50 px from both the flyout and its trigger. */
+  /** Close an unlocked flyout once the pointer is far from both the flyout and its trigger. */
   #onPointerMove(event) {
     if ( !this.state || this.state.locked ) return;
     const { clientX: x, clientY: y } = event;

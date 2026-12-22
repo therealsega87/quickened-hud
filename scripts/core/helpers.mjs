@@ -16,7 +16,7 @@ export function keyHints(keys) {
 }
 
 /**
- * The header every flyout starts with: title, lock icon, open and locked hints.
+ * The header every flyout starts with: title, lock icon, open and pinned hints.
  * @param {string} title  HTML, already escaped.
  * @returns {string} HTML
  */
@@ -24,7 +24,7 @@ export function flyoutHeader(title) {
   return `<header class="qhud-fly-head"><span>${title}</span>
     <i class="fa-solid fa-lock qhud-lock-icon"></i>
     <small class="qhud-hint-open">${t("QHUD.LockHint")}</small>
-    <small class="qhud-hint-locked">${t("QHUD.CloseHint")}</small></header>`;
+    <small class="qhud-hint-pinned">${t("QHUD.CloseHint")}</small></header>`;
 }
 
 /**

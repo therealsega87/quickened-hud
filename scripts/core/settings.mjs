@@ -56,12 +56,6 @@ export function registerSettings(onChange) {
     range: { min: 100, max: 400, step: 25 }
   });
 
-  s("accent", {
-    label: "Accent",
-    type: new foundry.data.fields.ColorField({ nullable: false, initial: "#ee9b3a" }),
-    default: "#ee9b3a"
-  });
-
   s("keyHints", { label: "KeyHints", type: Boolean, default: true });
 
   s("reactionsInBar", { label: "ReactionsInBar", type: Boolean, default: false });

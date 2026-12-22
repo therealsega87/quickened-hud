@@ -33,6 +33,17 @@ function answeredInBar(actor) {
   return !!actor && ctx.getSetting("reactionsInBar") && ctx.isOnBar(actor);
 }
 
+/** Statuses that take away actions. dnd5e adds "incapacitated" for most, but not when toggled by other modules. */
+const INCAPACITATING = ["incapacitated", "stunned", "paralyzed", "petrified", "unconscious", "dead"];
+
+/** Can the actor not act? Read from its statuses and HP, plus Midi-QOL's own check when active. */
+function cannotAct(actor) {
+  if ( INCAPACITATING.some(s => actor.statuses?.has(s)) ) return true;
+  const hp = actor.system.attributes?.hp;
+  if ( hp?.max && (hp.value <= 0) ) return true;
+  return isMidiActive() && isIncapacitated(actor);
+}
+
 /** Range checker for the actor's token against the user's targets, through Midi-QOL. */
 function rangeChecker(actor) {
   const token = actor.token?.object ?? canvas.tokens?.controlled.find(t => t.actor === actor)
@@ -42,8 +53,9 @@ function rangeChecker(actor) {
   const cache = new Map();
   return activity => {
     if ( !activity ) return null;
-    if ( !cache.has(activity.id) ) cache.set(activity.id, getRange(activity, token, targets));
-    return cache.get(activity.id);
+    // Not by id: dnd5e gives most items' first activity the same one
+    if ( !cache.has(activity.uuid) ) cache.set(activity.uuid, getRange(activity, token, targets));
+    return cache.get(activity.uuid);
   };
 }
 
@@ -65,6 +77,9 @@ export default {
     "btn:basic", "btn:checks"
   ],
 
+  /** The column where offered reactions appear. */
+  promptColumn: "reaction",
+
   /** Buttons that open a flyout. */
   buttons: [
     {
@@ -84,6 +99,8 @@ export default {
       id: "checks",
       label: "QHUD.Checks",
       icon: "fa-solid fa-dice-d20",
+      // Saving throws are how most conditions end
+      keepWhenIncapacitated: true,
       flyout: (actor, h) => buildChecksFlyout(actor, h)
     },
     {
@@ -166,11 +183,12 @@ export default {
    * @param {Actor} actor
    */
   getState(actor) {
-    if ( !isMidiActive() ) return {};
+    const incapacitated = cannotAct(actor);
+    if ( !isMidiActive() ) return { incapacitated };
     const range = rangeChecker(actor);
     const prompt = getReactionPrompt(actor);
     return {
-      incapacitated: isIncapacitated(actor),
+      incapacitated,
       waits: getWaits().map(w => ({ name: w.actorName })),
       prompt: prompt ? {
         column: "reaction", itemIds: prompt.itemIds, entries: prompt.entries, text: prompt.text, deadline: prompt.deadline
@@ -202,7 +220,7 @@ export default {
     // dnd5e replaces the whole tooltip once loaded, but shows its "extras" HTML inside it
     const extras = ctx.getSetting("keyHints")
       ? ` data-tooltip-extras="${esc(`<div class="qhud-tip-keys">${ctx.keyHints(KEY_HINTS)}</div>`)}"` : "";
-    return `data-tooltip-html="${esc(html)}"${extras} data-tooltip-class="dnd5e2 dnd5e-tooltip item-tooltip document-tooltip" data-tooltip-direction="${direction}"`;
+    return `data-tooltip-html="${esc(html)}"${extras} data-tooltip-class="dnd5e2 dnd5e-tooltip item-tooltip document-tooltip ${ctx.descriptionClass()}" data-tooltip-direction="${direction}"`;
   },
 
   /**

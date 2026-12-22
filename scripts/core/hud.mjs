@@ -7,6 +7,8 @@
 import { MODULE_ID, getSetting } from "./settings.mjs";
 import { getCombatant, getEconomy, isActorsTurn, toggleSpent } from "./economy.mjs";
 import { Flyout } from "./flyout.mjs";
+import { accentColor, getAppearance, isLightTheme, placeCorners } from "./appearance.mjs";
+import { chooseOffer, currentOffer, releaseHiddenOffers } from "./offers.mjs";
 import { dropOrphanTooltip, esc, flyoutHeader, keyHints, t } from "./helpers.mjs";
 
 /** Slots a column shows before the rest go to a "More" flyout, when the adapter does not say. */
@@ -29,6 +31,8 @@ export class QuickenedHud {
     this.actor = null;
     /** Column entries of the last render, for the "More" flyouts. */
     this._columns = null;
+    /** How many entries of each column the last render put on the bar. */
+    this._shown = {};
     /** What the adapter reported about the actor at the last render. */
     this._state = {};
 
@@ -111,9 +115,16 @@ export class QuickenedHud {
       clearInterval(this._countdown);
       // Nothing on the bar: every reaction window the adapter hid must come back
       this.adapter.afterRender?.(null);
+      releaseHiddenOffers();
       return;
     }
     const state = this.adapter.getState?.(actor) ?? {};
+    // The automation's own prompt comes first: its window has a countdown running
+    const offer = state.prompt ? null : currentOffer(actor);
+    if ( offer ) state.prompt = {
+      column: this.adapter.promptColumn, itemIds: offer.itemIds, entries: offer.entries,
+      text: offer.text, deadline: offer.deadline, offer
+    };
     this._state = state;
     const economy = getEconomy(actor);
     const inCombat = !!economy;
@@ -123,9 +134,7 @@ export class QuickenedHud {
     const columns = this.adapter.getEntries(actor, state);
     this._columns = columns;
 
-    this.#applyTheme();
-    const accent = this.#accent();
-    for ( const el of [this.element, this.flyout.element] ) el.style.setProperty("--qhud-accent", accent);
+    this.#applyAppearance();
     this.element.classList.toggle("incapacitated", !!state.incapacitated);
     this.element.classList.toggle("resting", resting);
 
@@ -146,6 +155,7 @@ export class QuickenedHud {
     if ( this.flyout.isOpen ) this.flyout.refresh(this.element);
     dropOrphanTooltip();
     this.adapter.afterRender?.(actor);
+    releaseHiddenOffers();
   }
 
   /**
@@ -206,23 +216,16 @@ export class QuickenedHud {
     return parts.map(p => (p === "|") ? `<div class="qhud-sep"></div>` : p);
   }
 
-  /**
-   * Accent color. Carolingian UI themes Foundry through --color-warm-2, so with it active the bar
-   * uses that color and the module setting is ignored; otherwise the setting applies.
-   */
-  #accent() {
-    if ( game.modules.get("crlngn-ui")?.active ) return "var(--color-warm-2)";
-    return getSetting("accent");
-  }
-
-  /** Follow Foundry's interface color scheme (Settings > Core > User interface). */
-  #applyTheme() {
-    const scheme = game.settings.get("core", "uiConfig")?.colorScheme?.interface
-      || (document.body.classList.contains("theme-light") ? "light" : "dark");
-    const light = scheme === "light";
+  /** Theme, accent and background opacity from the Appearance settings. The size is applied by #position. */
+  #applyAppearance() {
+    const look = getAppearance();
+    const light = isLightTheme(look);
+    const accent = accentColor(look);
     for ( const el of [this.element, this.flyout.element] ) {
       el.classList.toggle("theme-light", light);
       el.classList.toggle("theme-dark", !light);
+      el.style.setProperty("--qhud-accent", accent);
+      el.style.setProperty("--qhud-opacity", `${look.opacity}%`);
     }
   }
 
@@ -304,12 +307,15 @@ export class QuickenedHud {
     const spent = (economy && def.economy) ? !economy[def.id] : false;
     // A column with nothing in it is only worth showing for its economy tracker
     if ( !entries.length && !(economy && def.economy) ) return "";
-    const max = def.visible ?? DEFAULT_VISIBLE;
-    const shown = entries.length > max ? entries.slice(0, max - 1) : entries;
+    // While reactions are offered, all of them fit on the bar
+    const isPrompted = this._state.prompt?.column === def.id;
+    const max = Math.max(def.visible ?? DEFAULT_VISIBLE, isPrompted ? this._state.prompt.entries?.length ?? 0 : 0);
+    const shown = entries.length > max ? entries.slice(0, isPrompted ? max : max - 1) : entries;
     const extra = entries.length - shown.length;
     const more = extra > 0 ? `<button type="button" class="qhud-slot qhud-more" data-flyout="more-${def.id}"
         aria-label="${t("QHUD.More")}">+${extra}</button>` : "";
-    const prompted = (this._state.prompt?.column === def.id) ? "prompted" : "";
+    this._shown[def.id] = shown.length;
+    const prompted = isPrompted ? "prompted" : "";
     return `<div class="qhud-col ${entries.length ? "" : "empty"} ${prompted}" data-col="${def.id}">
       ${this.#renderLabel(def, economy)}
       <div class="qhud-slots">${shown.map(e => this.#renderSlot(e, { spent })).join("")}${more}</div>
@@ -335,7 +341,7 @@ export class QuickenedHud {
   }
 
   #renderMacroButton() {
-    return `<div class="qhud-col" data-col="macros">
+    return `<div class="qhud-col qhud-keep" data-col="macros">
       <div class="qhud-label">${t("QHUD.Macros")}</div>
       <div class="qhud-slots"><button type="button" class="qhud-slot qhud-icon" data-flyout="macros"
         aria-label="${t("QHUD.Macros")}"><i class="fa-solid fa-code"></i></button></div>
@@ -394,7 +400,7 @@ export class QuickenedHud {
   #buildMore(type) {
     const def = this.adapter.columns.find(c => c.id === type);
     const entries = this._columns?.[type] ?? [];
-    const rest = entries.slice((def?.visible ?? DEFAULT_VISIBLE) - 1);
+    const rest = entries.slice(this._shown[type] ?? 0);
     if ( !def || !rest.length ) return null;
     const rows = rest.map(e => `<div class="qhud-row ${this.#slotClass(e)}">
       <button type="button" class="qhud-row-main" data-action="use" data-item-id="${e.itemId}"
@@ -427,8 +433,8 @@ export class QuickenedHud {
       const trigger = ev.target.closest("[data-flyout]");
       if ( !trigger ) return;
       ev.preventDefault();
-      if ( this.flyout.state?.trigger === trigger ) this.flyout.toggleLock();
-      else this.flyout.openLocked(trigger);
+      if ( this.flyout.state?.trigger === trigger ) this.flyout.togglePin();
+      else this.flyout.open(trigger, { pinned: true });
     });
     el.addEventListener("pointerdown", ev => {
       if ( ev.button !== 0 ) return;
@@ -442,9 +448,10 @@ export class QuickenedHud {
     const trigger = event.target.closest("[data-flyout]");
     if ( trigger ) {
       event.preventDefault();
-      // Click or tap opens the flyout locked; a second click on the same button closes it
-      // (Shift+click only locks, never closes)
-      if ( this.flyout.state?.trigger === trigger && this.flyout.state.locked && !event.shiftKey ) this.flyout.close();
+      // Click or tap opens the flyout locked, a second one closes it. Shift+click pins it, like a middle click
+      const open = this.flyout.state?.trigger === trigger;
+      if ( event.shiftKey ) this.flyout.open(trigger, { pinned: true });
+      else if ( open && this.flyout.state.locked ) this.flyout.close();
       else this.flyout.openLocked(trigger);
       return;
     }
@@ -455,7 +462,10 @@ export class QuickenedHud {
       case "economy": return toggleSpent(actor, target.dataset.type);
       case "end-turn": return game.combat?.nextTurn();
       case "use": return this.#use(event, target);
-      case "prompt-decline": return this.adapter.declinePrompt?.(actor);
+      case "prompt-decline": {
+        const offer = this._state.prompt?.offer;
+        return offer ? offer.settle({ status: "declined" }) : this.adapter.declinePrompt?.(actor);
+      }
       default: return this.adapter.onAction?.(target.dataset.action, { ...target.dataset }, event, actor);
     }
   }
@@ -478,8 +488,7 @@ export class QuickenedHud {
       await ui.hotbar?.changePage(Number(target.dataset.page));
       return this.flyout.refresh(this.element);
     }
-    const locked = this.flyout.state?.locked;
-    if ( !locked ) this.flyout.close();
+    this.flyout.used();
     switch ( target.dataset.action ) {
       case "macro":
         return game.macros.get(target.dataset.macroId)?.execute({}, { promptApproval: true });
@@ -506,8 +515,12 @@ export class QuickenedHud {
   async #use(event, target) {
     game.tooltip?.deactivate?.();
     const data = { ...target.dataset };
-    // A reaction the automation is offering: answer its prompt instead of starting a second use
-    if ( this._state.prompt?.itemIds?.has(data.itemId) && this.adapter.answerPrompt?.(this.actor, data.itemId) ) return;
+    // An offered reaction: answer the offer instead of starting a second use
+    const prompt = this._state.prompt;
+    if ( prompt?.itemIds?.has(data.itemId) ) {
+      if ( prompt.offer ) return chooseOffer(prompt.offer, data.itemId, data.activityId);
+      if ( this.adapter.answerPrompt?.(this.actor, data.itemId) ) return;
+    }
     await this.adapter.use(this.actor, data, event);
   }
 
@@ -518,11 +531,15 @@ export class QuickenedHud {
   #position() {
     const el = this.element;
     if ( el.hidden ) return;
+    placeCorners();
     const mode = getSetting("position");
-    el.style.left = el.style.top = el.style.bottom = el.style.transform = "";
+    const scale = `scale(${getAppearance().scale / 100})`;
+    el.style.left = el.style.top = el.style.bottom = "";
     if ( mode === "free" ) {
       const { left, top } = game.settings.get(MODULE_ID, "freePosition") ?? {};
       if ( Number.isFinite(left) && Number.isFinite(top) ) {
+        el.style.transformOrigin = "0 0";
+        el.style.transform = scale;
         const r = el.getBoundingClientRect();
         el.style.left = `${Math.max(0, Math.min(left, window.innerWidth - r.width))}px`;
         el.style.top = `${Math.max(0, Math.min(top, window.innerHeight - r.height))}px`;
@@ -530,12 +547,17 @@ export class QuickenedHud {
       }
     }
     el.style.left = "50%";
-    el.style.transform = "translateX(-50%)";
+    el.style.transform = `translateX(-50%) ${scale}`;
     if ( mode === "top" ) {
-      const nav = document.getElementById("ui-top") ?? document.getElementById("navigation");
-      const bottom = nav?.getBoundingClientRect().bottom ?? 0;
-      el.style.top = `${Math.round(bottom + 12)}px`;
+      el.style.transformOrigin = "50% 0";
+      // #ui-top itself fills half the screen: measure what it holds, such as dnd5e's calendar
+      const held = [...document.querySelectorAll("#ui-top > :not(#loading, #notifications)")]
+        .map(e => e.getBoundingClientRect()).filter(r => r.height);
+      const bottom = Math.max(0, ...held.map(r => r.bottom));
+      // Room for the column labels, which stick out above the bar
+      el.style.top = `${Math.round(bottom + 20)}px`;
     } else {
+      el.style.transformOrigin = "50% 100%";
       const hotbar = document.getElementById("hotbar");
       const visible = hotbar && (hotbar.offsetParent !== null);
       const top = visible ? hotbar.getBoundingClientRect().top : window.innerHeight;
@@ -551,7 +573,8 @@ export class QuickenedHud {
     const dy = event.clientY - r.top;
     el.classList.add("dragging");
     const move = ev => {
-      el.style.transform = "";
+      el.style.transformOrigin = "0 0";
+      el.style.transform = `scale(${getAppearance().scale / 100})`;
       el.style.bottom = "";
       el.style.left = `${ev.clientX - dx}px`;
       el.style.top = `${ev.clientY - dy}px`;

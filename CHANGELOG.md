@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- New: Appearance window with theme, accent color, size and background opacity, previewed live on the bar. An accent color chosen in 0.1.x is kept.
+- New: item descriptions can open in the top left or top right corner of the screen.
+- New: `offerReaction()` lets other modules offer a reaction in the bar (see the README).
+- Changed: a flyout opened with a click closes after you use something in it. Middle-click or Shift+click pins it open.
+- Changed: the bar greys out for incapacitated characters without Midi-QOL too. Checks, macros and End turn stay usable.
+- Changed: while reactions are offered, all of them are shown on the bar.
+- Changed: with Carolingian UI, a custom accent color now overrides its theme color.
+- Fixed: the "Top center" position placed the bar in the middle of the screen.
+
 ## 0.1.9
 
 - Fixed: with Midi-QOL's default settings, the Action diamond stayed lit until damage was rolled.
