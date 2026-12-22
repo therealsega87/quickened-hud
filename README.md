@@ -1,78 +1,140 @@
-# Quickened HUD
+<p align="center">
+  <a href="https://github.com/therealsega87/quickened-hud/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/therealsega87/quickened-hud/total?style=flat-square&label=downloads"></a>
+  <a href="https://github.com/therealsega87/quickened-hud/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/therealsega87/quickened-hud?style=flat-square&label=release"></a>
+  <img alt="Foundry VTT 14" src="https://img.shields.io/badge/Foundry%20VTT-14-orange?style=flat-square">
+  <img alt="dnd5e 6" src="https://img.shields.io/badge/dnd5e-6-red?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square"></a>
+  <br>
+  <a href="https://ko-fi.com/therealsega"><img alt="Support me on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white"></a>
+  <a href="https://discord.com/users/688483231531532323"><img alt="Discord: therealsega87" src="https://img.shields.io/badge/Discord-therealsega87-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+</p>
 
-Your whole turn in one bar, for **dnd5e** on **Foundry VTT v14**. The bar floats over the canvas and never moves or hides Foundry's own interface.
+# ⚡ Quickened HUD
 
-**Upcast in one click.** Open the spell flyout, click the level number next to a spell, and it is cast with that slot. No dialog when nothing needs choosing.
+> [!NOTE]
+> **Early version.** It has been tested in small test worlds, not yet in long sessions with a full table. Back up your world, try it in one fight first, and [tell me what breaks](#-bugs-and-ideas).
 
-## Installation
+> Your whole turn in one bar: what you can do, what you have already spent, and any spell at any level in one click.
 
-In Foundry, go to **Add-on Modules → Install Module** and paste this manifest URL:
+Quickened HUD is a floating action bar for D&D 5e on Foundry VTT 14. It sits over the map and leaves Foundry's interface where it is. No other module is required.
+
+<p align="center">
+  <img alt="The bar at the bottom of the screen during a wizard's turn, with Foundry's own interface untouched around it" src="docs/images/overview.jpg" width="860">
+</p>
+
+---
+
+## 🎬 See it in action
+
+Open the spells, click the **3** next to *Magic Missile*, and it is cast with a 3rd-level slot. The slot is gone, the Action diamond is empty, and the menu gets out of the way.
+
+<p align="center">
+  <img alt="Opening the spells flyout and casting Magic Missile at level 3 with one click" src="docs/images/upcast.gif" width="760">
+</p>
+
+| Every check and save | Your bar, your colors |
+|:---:|:---:|
+| <img alt="The Checks flyout with abilities, saving throws and skills" src="docs/images/checks.jpg" width="400"> | <img alt="The Appearance window changing the bar to a light theme with a green accent" src="docs/images/appearance.jpg" width="400"> |
+| **Outside your turn, only what matters** | **Reactions in the bar** |
+| <img alt="The small resting bar with portrait, hit points and reactions" src="docs/images/resting.jpg" width="340"> | <img alt="A strip above the bar offering Shield, with the seconds left" src="docs/images/reaction.jpg" width="340"> |
+
+## ✨ Features
+
+### ⚔️ Your turn
+
+- **Action**, **Bonus** and **Reaction** columns fill up from the favorites on your dnd5e sheet, then from your equipped weapons.
+- A diamond on each column shows what you have left. It empties when you use something and comes back on your next turn. Click it to fix it by hand.
+- Dash, Disengage, Dodge, Help, Hide and Ready are one click away, and so is **End turn**.
+- When someone else is acting, the bar shrinks to your portrait, hit points and reactions.
+- Stunned, paralyzed or at 0 hit points, the bar greys out. Checks, death saves, macros and End turn keep working.
+
+### 🔮 Spells
+
+- One column per spell level, with the slots you have left.
+- Click a spell to cast it with the lowest slot available, or a number to cast it at that level. A window opens only when there is something to choose.
+- Tags mark bonus actions, reactions, concentration and rituals.
+- The bar hides while you place an area on the map, then comes back.
+- The **C** on your portrait shows you are concentrating. Click it to stop.
+
+### 🎲 Rolls
+
+- The six abilities, their saving throws and every skill, with modifiers and proficiencies. One click rolls.
+- Buttons for initiative and death saves appear when you need them.
+
+### 🐉 For the GM
+
+<p align="center">
+  <img alt="The bar of an adult red dragon, with a Legendary column and three legendary actions left" src="docs/images/legendary.jpg" width="760">
+</p>
+
+- Monsters need no setup: their attacks and abilities are already in the right columns.
+- With no token selected, the bar follows the creature whose turn it is, unless a player owns it.
+- Legendary creatures get a **Legendary** column with a counter that refills on their turn. Legendary resistances sit next to the Armor Class.
+
+### 🎨 Your bar
+
+- The **Appearance** window sets theme, accent color, size and opacity, and shows every change on the bar as you make it.
+- Put the bar at the bottom, at the top or anywhere you drag it. Show it whenever a token is selected, only in combat or only with a shortcut.
+- Item descriptions open next to the item or in a top corner of the screen.
+- A **Macros** button opens the macros of your current hotbar page. If you like, hide Foundry's hotbar: the 1-0 keys keep working.
+- Each player chooses their own settings.
+
+## 📦 Installation
+
+In Foundry, open **Add-on Modules**, click **Install Module** and paste this manifest URL:
 
 ```
 https://github.com/therealsega87/quickened-hud/releases/latest/download/module.json
 ```
 
-Then enable **Quickened HUD** in your world's module settings.
+Then enable **Quickened HUD** in your world. After every update, everyone at the table reloads with **Ctrl+F5**.
 
-## What's in v0.2.0
+## 🚀 Quick start
 
-- **Combat bar:** portrait, HP (with temporary HP), AC, speed, concentration.
-- **Action, Bonus and Reaction columns** filled from the favorites of your dnd5e sheet, then your equipped weapons. NPCs get every action without setup.
-- **Turn economy:** a diamond on each column label shows what you have left this turn. It is marked when you use something of that type and comes back at the start of your next turn. Click a diamond to fix it by hand.
-- **Spells flyout:** one column per spell level with your slots, a tag for bonus action (B), reaction (R), concentration (C) and ritual (Rit), and a number button for each higher level you can still cast at.
-- **Basic actions:** Dash, Disengage, Dodge, Help, Hide, Ready.
-- **Checks:** a flyout with the six abilities (check and save, proficient saves highlighted) and every skill with its modifier and proficiency; one click rolls.
-- **Death saves:** at 0 HP a character gets a death save button showing successes and failures, still usable while the rest of the bar is greyed out.
-- **Initiative:** a button appears when your combatant has no initiative yet.
-- **Concentration:** click the C badge on the portrait to end concentration (with confirmation).
-- **Legendary creatures:** a Legendary column with the creature's legendary actions and a counter of uses left (click to spend, Shift+click to restore), kept on the bar outside its turn; legendary resistances shown next to AC, clickable the same way.
-- **Resting bar:** outside your turn in combat the bar shrinks to portrait, HP and reactions.
-- **End turn** button on your turn.
-- **Macros button:** opens the macros of the current hotbar page, with arrows to change page. Only filled slots are listed, plus one empty row to drop a macro, item or spell on. A setting hides Foundry's hotbar to free the bottom of the screen; the 1-0 keys keep running your macros.
-- The bar disappears while you place a spell's area and comes back afterwards.
-- **GM follows the turn:** with no token selected, the GM's bar shows the creature acting now, unless a player owns it.
-- **Appearance window:** theme (follow Foundry, dark or light), accent color, size and background opacity, with a live preview on the bar.
-- **Item descriptions in a corner:** open them at the top left or top right of the screen instead of next to the item, so they never cover the map or the flyouts.
-- **Incapacitated characters:** the bar greys out while the character is incapacitated, stunned, paralyzed, petrified, unconscious, dead or at 0 HP. Checks, death saves, macros and End turn stay usable.
-- **Key hints:** one line in item and spell tooltips reminds you of the click, Shift, Alt/Ctrl and right-click gestures. A setting turns it off.
+1. Mark the things you use most as **favorites** on your dnd5e character sheet. They fill the bar.
+2. Select your token. The bar appears at the bottom of the screen.
+3. Rest the pointer on **Spells**, **Basic** or **Checks** to open them.
+4. Click to use. That's your turn.
 
-## Using it
+| Do this | To |
+|---|---|
+| Rest the pointer on a button | Open its menu |
+| Click the button | Keep the menu open until you use something in it |
+| Middle-click or Shift+click the button | Keep the menu open even after a use |
+| Right-click the menu, or press Esc | Close it |
+| Shift+click an item or spell | Open its options first |
+| Alt+click / Ctrl+click | Roll with advantage / disadvantage |
+| Right-click an item on the bar | Open its sheet |
+| Shift+Q | Show or hide the bar |
+| Drag the grip on the left | Move the bar |
 
-| Gesture | What it does |
-| --- | --- |
-| Rest the pointer on Spells, Basic or +N | Opens the flyout |
-| Click the button | Keeps the flyout open while the pointer moves away; it closes after you use something in it |
-| Middle-click or Shift+click the button | Pins the flyout (colored border and lock): it stays open after a use too |
-| Right-click the flyout, Esc, or click its button again | Closes it |
-| Click a spell's name | Casts it with the lowest slot available |
-| Click a number next to a spell | Casts it at that level |
-| Shift+click a slot or spell | Opens the usage dialog, when the item has something to choose |
-| Alt / Ctrl+click | Rolls with advantage / disadvantage |
-| Right-click a slot on the bar | Opens the item's sheet |
-| Shift+Q | Shows or hides the bar |
-| Drag the grip on the left | Moves the bar (position becomes Free) |
+## 🤝 Works with
 
-## Settings
+### Midi-QOL (optional)
 
-Position, when to show the bar, skip the dnd5e dialog when nothing needs choosing, flyout delay, key hints, reactions in the bar, Macros button, hide Foundry's hotbar. Theme, colors, size, opacity and item descriptions are in the **Appearance** window, opened from the same page. Every setting belongs to the user, not to the world.
+- Both modules share one count of the actions you have used. Bonus actions and reactions are shared when Midi-QOL enforces them.
+- Target a creature, and ranged or thrown attacks that can't reach it get a red border, long-range ones an amber border. Midi-QOL doesn't check the reach of melee attacks.
+- When Midi-QOL offers you a reaction, it lights up on the bar. Turn on **Reactions in the bar** to answer there instead of in Midi-QOL's window, with the seconds counting down. If the bar is hidden or shows another character, the window still appears.
+- A badge tells you when Midi-QOL is waiting for someone's roll.
+- Fast-forwarding of rolls stays under Midi-QOL's own settings.
 
-## Carolingian UI
+### Carolingian UI (optional)
 
-With Carolingian UI active, the bar follows its theme: fonts, backgrounds and accent color. Choose a custom accent or a fixed theme in the Appearance window to override it.
+The bar takes on its fonts, backgrounds and accent color. Pick a theme or a custom accent in the Appearance window to use your own.
 
-## Midi-QOL (optional)
+## 🧩 Requirements
 
-Midi-QOL is never required. When it is active:
+| | Minimum | Tested with |
+|---|---|---|
+| Foundry VTT | 14 | 14.371 |
+| dnd5e | 6.0.0 | 6.1.2 |
+| [Midi-QOL](https://foundryvtt.com/packages/midi-qol) (optional) | | 14.7.4 |
 
-- the turn economy is read from and written to Midi-QOL for the types Midi-QOL tracks (actions always; bonus actions and reactions when its "enforce" setting for them was on when the world loaded), so both modules show the same count. The other types are tracked by Quickened HUD;
-- roll fast-forwarding is left to Midi-QOL's own settings;
-- with a target selected, ranged and thrown attacks out of range get a red border and long-range ones an amber border. Midi-QOL does not check the reach of melee attacks;
-- when Midi-QOL offers a reaction, the Reaction column lights up and shows the offered items first; clicking one answers Midi-QOL's dialog;
-- with **Reactions in the bar** on (off by default), Midi-QOL's reaction window is hidden while the bar shows that character: a strip above the bar shows what triggered the reaction, the seconds left and a "No reaction" button. If the bar is hidden or shows someone else, the window appears as usual. Turning the setting on posts a notice on screen and in chat, with advice when Midi-QOL's reaction timeout is under 10 seconds;
-- a "Waiting" badge appears while Midi-QOL waits for players' rolls;
-- the bar also greys out when Midi-QOL's own check says the character is incapacitated.
+The bar is in English. Vehicles and groups don't get one.
 
-## For module authors
+## 🛠️ For module developers
+
+### Offer a reaction in the bar
 
 Another module can offer a reaction in the bar instead of opening its own window. Call this on the client of the player who must choose:
 
@@ -95,14 +157,22 @@ switch ( answer.status ) {
 
 The bar only shows the choice: it does not use the item, spend a slot or mark the reaction. `unavailable` means the bar cannot show the offer (the user has not turned on "Reactions in the bar", the bar is hidden or shows another character, none of the items belong to the actor) or stopped being able to while it was open: always handle it. Several offers for the same actor queue up, after any reaction Midi-QOL is offering. The `quickened-hud.ready` hook passes the API once the bar exists.
 
-## Game systems
+### Add a game system
 
-The bar itself (layout, flyouts, position, theme, macros, turn tracking) does not depend on any game system. What fills it comes from an adapter, one per system, loaded only on worlds of that system. v0.2.0 ships the dnd5e adapter. [ADAPTERS.md](ADAPTERS.md) explains how to write one for another system.
+The bar itself knows nothing about D&D. What fills it comes from an adapter, one per game system, loaded only on worlds of that system. dnd5e is the only one so far. [ADAPTERS.md](ADAPTERS.md) explains how to write another, and contributions are welcome.
 
-## Compatibility
+## 🐛 Bugs and ideas
 
-Foundry v14, dnd5e 6.0.0 or later. Items are used through dnd5e's normal activity workflow, so automation modules such as Midi-QOL see them as if used from the sheet.
+Open an [issue on GitHub](https://github.com/therealsega87/quickened-hud/issues) or write to me on [Discord](https://discord.com/users/688483231531532323): **therealsega87**. Tell me your versions of Foundry, dnd5e and Midi-QOL, what you clicked and what happened. A screenshot helps, and so do any red errors in the console (F12).
 
-## License
+The [changelog](CHANGELOG.md) lists what changed in each version.
 
-MIT.
+## ☕ Support
+
+Quickened HUD is free. If it saves you time at the table, you can [buy me a coffee on Ko-fi](https://ko-fi.com/therealsega).
+
+## 📄 Credits and license
+
+The previews use characters and creatures included with the dnd5e system, with token art by [Forgotten Adventures](https://www.forgotten-adventures.net/).
+
+Released under the [MIT License](LICENSE).
