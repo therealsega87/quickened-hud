@@ -15,8 +15,8 @@ import {
   buildBasicFlyout, buildChecksFlyout, buildSpellsFlyout, renderDeathButton, renderInitiativeButton, renderSpellsButton
 } from "./views.mjs";
 
-/** Activity types whose turn economy Midi-QOL records through its own workflow. */
-const MIDI_WORKFLOW_TYPES = new Set(["attack", "check", "damage", "heal", "save"]);
+/** How long Midi-QOL gets to cancel a use, or to record it itself, before the bar marks it. */
+const MIDI_SETTLE_MS = 500;
 
 /** Mouse and key hints shown in item tooltips. */
 const KEY_HINTS = ["QHUD.Keys.Use", "QHUD.Keys.Dialog", "QHUD.Keys.AdvDis", "QHUD.Keys.Sheet"];
@@ -131,21 +131,20 @@ export default {
      * Mark Action, Bonus or Reaction as spent when an activity of that type is used, from the bar or not.
      * Only the client that used the activity writes, so nothing is written twice.
      */
-    Hooks.on("dnd5e.postUseActivity", (activity) => {
+    Hooks.on("dnd5e.postUseActivity", (activity, usage, results) => {
       const type = activity?.activation?.type;
       const actor = activity?.actor;
       if ( !ECONOMY.includes(type) || !actor || !ctx.getCombatant(actor) ) return;
-      // Types Midi-QOL does not track (its "enforce" setting is off for them) are recorded by the core
-      if ( !isMidiActive() || !midiTracks(actor, type) ) return ctx.setSpent(actor, type, true);
+      if ( !isMidiActive() ) return ctx.setSpent(actor, type, true);
 
-      // Midi-QOL records attacks, saves, damage, healing and checks itself, and only when its workflow
-      // was not cancelled. Other activities (utility, teleport, summon...) it may not record: mark them
-      // through Midi-QOL's API, once its own bookkeeping had time to run.
-      if ( MIDI_WORKFLOW_TYPES.has(activity.type) ) return;
+      // This hook also fires for uses Midi-QOL cancels (no target, out of range...): their chat card is gone
+      // shortly after. For the others Midi-QOL records an action only once damage is rolled, and some
+      // activities (teleport, utility...) never, so the bar marks whatever is still available.
+      const cardId = results?.message?.id;
       setTimeout(() => {
-        const economy = ctx.getEconomy(actor);
-        if ( economy?.[type] ) ctx.setSpent(actor, type, true);
-      }, 500);
+        if ( cardId && !game.messages.has(cardId) ) return;
+        if ( ctx.getEconomy(actor)?.[type] ) ctx.setSpent(actor, type, true);
+      }, MIDI_SETTLE_MS);
     });
   },
 

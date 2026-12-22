@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.1.9
+
+- Fixed: with Midi-QOL's default settings, the Action diamond stayed lit until damage was rolled.
+- Fixed: an item tooltip could stay on screen after the bar redrew, covering the usage dialog.
+
 ## 0.1.8
 
-First public release.
+First version.
 
 - Floating action bar for dnd5e: favorites and equipped weapons in Action, Bonus and Reaction columns, filled automatically for NPCs.
 - Spells flyout with slot dots and one-click upcasting; hover to open, click or middle-click to lock.

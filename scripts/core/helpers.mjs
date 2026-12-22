@@ -38,6 +38,14 @@ export async function whilePlacing(fn) {
 }
 
 /**
+ * Close Foundry's tooltip when the element it belongs to was removed by a redraw.
+ * Without its element it gets no pointerleave, so it would stay on screen.
+ */
+export function dropOrphanTooltip() {
+  if ( game.tooltip?.element && !game.tooltip.element.isConnected ) game.tooltip.deactivate();
+}
+
+/**
  * Add a stylesheet to the page, once.
  * @param {string} href
  */

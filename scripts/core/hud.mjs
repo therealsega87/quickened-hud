@@ -7,7 +7,7 @@
 import { MODULE_ID, getSetting } from "./settings.mjs";
 import { getCombatant, getEconomy, isActorsTurn, toggleSpent } from "./economy.mjs";
 import { Flyout } from "./flyout.mjs";
-import { esc, flyoutHeader, keyHints, t } from "./helpers.mjs";
+import { dropOrphanTooltip, esc, flyoutHeader, keyHints, t } from "./helpers.mjs";
 
 /** Slots a column shows before the rest go to a "More" flyout, when the adapter does not say. */
 const DEFAULT_VISIBLE = 2;
@@ -144,6 +144,7 @@ export class QuickenedHud {
     this.#position();
     this.#runCountdown(state.prompt);
     if ( this.flyout.isOpen ) this.flyout.refresh(this.element);
+    dropOrphanTooltip();
     this.adapter.afterRender?.(actor);
   }
 

@@ -8,6 +8,7 @@
  * - On touch screens a tap opens it already locked.
  */
 import { getSetting } from "./settings.mjs";
+import { dropOrphanTooltip } from "./helpers.mjs";
 
 const LEAVE_BUFFER = 50;
 
@@ -112,6 +113,7 @@ export class Flyout {
     this.element.hidden = true;
     this.element.classList.remove("locked");
     this.element.replaceChildren();
+    dropOrphanTooltip();
   }
 
   toggleLock() {

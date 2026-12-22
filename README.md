@@ -14,7 +14,7 @@ https://github.com/therealsega87/quickened-hud/releases/latest/download/module.j
 
 Then enable **Quickened HUD** in your world's module settings.
 
-## What's in v0.1.8
+## What's in v0.1.9
 
 - **Combat bar:** portrait, HP (with temporary HP), AC, speed, concentration.
 - **Action, Bonus and Reaction columns** filled from the favorites of your dnd5e sheet, then your equipped weapons. NPCs get every action without setup.
@@ -70,7 +70,7 @@ Midi-QOL is never required. When it is active:
 
 ## Game systems
 
-The bar itself (layout, flyouts, position, theme, macros, turn tracking) does not depend on any game system. What fills it comes from an adapter, one per system, loaded only on worlds of that system. v0.1.8 ships the dnd5e adapter. [ADAPTERS.md](ADAPTERS.md) explains how to write one for another system.
+The bar itself (layout, flyouts, position, theme, macros, turn tracking) does not depend on any game system. What fills it comes from an adapter, one per system, loaded only on worlds of that system. v0.1.9 ships the dnd5e adapter. [ADAPTERS.md](ADAPTERS.md) explains how to write one for another system.
 
 ## Compatibility
 
