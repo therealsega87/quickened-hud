@@ -50,16 +50,15 @@ export function descriptionClass() {
 export function placeCorners() {
   const rect = id => document.getElementById(id)?.getBoundingClientRect();
   const sidebar = rect("sidebar");
-  let left = rect("scene-controls")?.right ?? 0;
-  let top = 48;
-  // Below the scene list while it is short, beside it once it is long. Its own box is always full height
-  const scenes = [...document.querySelectorAll("#scene-navigation li.scene")].map(e => e.getBoundingClientRect());
-  const bottom = Math.max(top, ...scenes.map(r => r.bottom));
-  if ( bottom <= window.innerHeight * 0.2 ) top = bottom;
-  else left = Math.max(...scenes.map(r => r.right));
+  // The scene list grows downwards: with more than one row shown, sit beside it instead of below
+  // (a collapsed list keeps its scenes in the page, only invisible)
+  const scenes = [...document.querySelectorAll("#scene-navigation li.scene")]
+    .filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+    .map(e => e.getBoundingClientRect());
+  const rows = new Set(scenes.map(r => Math.round(r.top))).size;
+  const beside = rows > 1 ? scenes.map(r => r.right) : [rect("scene-controls")?.right ?? 0];
   const style = document.body.style;
-  style.setProperty("--qhud-corner-top", `${Math.round(top + 12)}px`);
-  style.setProperty("--qhud-corner-left", `${Math.round(left + 12)}px`);
+  style.setProperty("--qhud-corner-left", `${Math.round(Math.max(...beside) + 12)}px`);
   style.setProperty("--qhud-corner-right", `${Math.round(window.innerWidth - (sidebar?.left ?? window.innerWidth) + 12)}px`);
 }
 

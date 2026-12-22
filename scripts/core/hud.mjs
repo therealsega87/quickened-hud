@@ -54,6 +54,9 @@ export class QuickenedHud {
     });
     this.flyout.element.addEventListener("drop", ev => this.#onMacroDrop(ev));
 
+    // The scene list or sidebar may have opened since the last redraw
+    for ( const el of [this.element, this.flyout.element] ) el.addEventListener("pointerenter", placeCorners);
+
     this.render = foundry.utils.debounce(this.#render.bind(this), 50);
     this.#activateListeners();
     window.addEventListener("resize", foundry.utils.debounce(() => this.#position(), 100));

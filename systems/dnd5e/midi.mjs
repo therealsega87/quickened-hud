@@ -91,9 +91,12 @@ export function getRange(activity, token, targets) {
 /** Rolls Midi-QOL is waiting for (saves, checks), as last announced. */
 let waits = [];
 
-/** @returns {object[]} */
+/**
+ * The waits to show this user: not the rolls they have to make themselves, which already have a window open.
+ * @returns {object[]}
+ */
 export function getWaits() {
-  return waits;
+  return waits.filter(w => w.userId !== game.user.id);
 }
 
 /**

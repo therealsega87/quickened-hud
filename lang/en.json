@@ -77,7 +77,7 @@
       "DescItem": "Next to the item",
       "DescLeft": "Top left corner",
       "DescRight": "Top right corner",
-      "DescHint": "A corner keeps the map and the flyouts clear.",
+      "DescHint": "In a corner they stay clear of the bar. In a narrow window, a wide spell list can still reach under them: try the other corner.",
       "Reset": "Defaults",
       "Save": "Save"
     }

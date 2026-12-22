@@ -396,10 +396,19 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 
 /* Item descriptions in a fixed corner. Foundry places its tooltip with inline styles, hence !important. */
 #tooltip.qhud-corner {
-  top: var(--qhud-corner-top, 60px) !important;
   bottom: auto !important;
-  max-height: calc(100vh - var(--qhud-corner-top, 60px) - 12px);
   overflow: hidden;
 }
-#tooltip.qhud-corner-left { left: var(--qhud-corner-left, 80px) !important; right: auto !important; }
-#tooltip.qhud-corner-right { left: auto !important; right: var(--qhud-corner-right, 80px) !important; }
+/* Left: below the current scene's name. Right: nothing above it, so tall descriptions stay clear of the bar */
+#tooltip.qhud-corner-left {
+  top: 60px !important;
+  left: var(--qhud-corner-left, 80px) !important;
+  right: auto !important;
+  max-height: calc(100vh - 72px);
+}
+#tooltip.qhud-corner-right {
+  top: 16px !important;
+  left: auto !important;
+  right: var(--qhud-corner-right, 80px) !important;
+  max-height: calc(100vh - 32px);
+}

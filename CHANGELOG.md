@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed: with more than one scene in the scene list, item descriptions in a top corner opened too low and could cover the bar.
+- Fixed: with Midi-QOL, players no longer see the "Waiting" badge for rolls they have to make themselves.
+
 ## 0.2.0
 
 - New: Appearance window with theme, accent color, size and background opacity, previewed live on the bar. An accent color chosen in 0.1.x is kept.
