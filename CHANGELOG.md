@@ -7,7 +7,7 @@
 - New: while a player acts, the GM's bar rests on the last creature, with its reactions and legendary actions.
 - New: the bar keeps clear of the players list and the chat box, and adapts to small windows.
 - Changed: attacks with several variants, as most 2024 monsters have, roll at once after you pick one.
-- Changed: spell lists too wide for the window wrap onto more rows.
+- Changed: spell lists too wide for the window wrap onto more rows, and columns widen so spell names stay readable next to many upcast buttons.
 - Changed: with more than three slot levels, the Spells button shows the slots left at every level.
 
 ## 0.3.0

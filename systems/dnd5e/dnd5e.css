@@ -23,7 +23,9 @@
 /* Spells flyout */
 /* Columns wrap when they do not fit side by side, and the whole flyout scrolls */
 .qhud-lvls { display: flex; flex-wrap: wrap; gap: 12px; }
-.qhud-lvl { width: 210px; }
+/* As wide as the row with the most upcast buttons, so names stay readable */
+.qhud-lvl { width: max-content; min-width: 210px; }
+.qhud-lvl .qhud-row-main .qhud-row-name { flex: 1 0 auto; max-width: 150px; }
 .qhud-lvl-head {
   display: flex;
   align-items: center;
