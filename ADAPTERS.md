@@ -52,9 +52,11 @@ Foundry only offers Quickened HUD on the systems listed in `relationships.system
 | `id` | yes | Matches the manifest id |
 | `columns` | yes | The bar's columns: `{ id, label, economy?, visible?, resting? }` |
 | `layout` | yes | Order on the bar: `"col:<id>"`, `"btn:<id>"` and `"|"` for a separator. Macros and End turn follow it |
+| `explorationLayout` | no | Same as `layout`, for the shorter bar shown out of combat. The core adds the button that switches to the full bar, and an offered reaction's column |
+| `canExplore(actor)` | no | Which actors get the exploration bar. Default: all. dnd5e: characters only |
 | `buttons` | no | Buttons that open a flyout: `{ id, label, icon?, visible?(actor), render?(actor, h), flyout(actor, h), keepWhenIncapacitated? }` |
 | `isSupportedActor(actor)` | yes | Which actors get a bar |
-| `getVitals(actor)` | yes | Portrait zone: `{ name, img, hp?, stats?, badge? }` |
+| `getVitals(actor, { exploring })` | yes | Portrait zone: `{ name, img, hp?, stats?, badge? }` |
 | `getEntries(actor, state)` | yes | The entries of each column: `{ [columnId]: Entry[] }` |
 | `use(actor, data, event)` | yes | Uses an entry. `data` is the clicked element's dataset (`itemId`, `activityId`, `slot`...) |
 | `openSheet(actor, data)` | no | Right-click on an entry. Default: the item's sheet |
@@ -109,7 +111,7 @@ The state is passed back to `getEntries(actor, state)`, so offered items can be 
 
 ### Helpers given to HTML builders (`h`)
 
-`esc(text)`, `t(key)`, `header(titleHtml)` (the flyout header with its pin hints), `keyHints(keys)`, `tooltip(entry, direction)`, `slotClass(entry)`, `state`.
+`esc(text)`, `t(key)`, `header(titleHtml)` (the flyout header with its pin hints), `keyHints(keys)`, `tooltip(entry, direction)`, `slotClass(entry)`, `state`, `exploring` (is the exploration bar showing?).
 
 ### Context given to `init()`
 

@@ -3,7 +3,7 @@
  *
  * - Resting the pointer on a button opens its flyout after the "hoverDelay" setting.
  * - Moving more than LEAVE_BUFFER px away from both closes it.
- * - A click (or tap) on the button locks it: it stays while the pointer moves away, and closes once
+ * - A click on the button locks it: it stays while the pointer moves away, and closes once
  *   something in it is used.
  * - A middle click or Shift+click pins it (accent border and lock): it also stays after a use.
  * - A right click on it, Esc or another click on its button closes it.

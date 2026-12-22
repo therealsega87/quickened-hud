@@ -213,6 +213,10 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
 #quickened-hud.resting { gap: 8px; opacity: 0.85; }
 #quickened-hud.resting:hover { opacity: 1; }
 
+/* Exploring: only buttons, so the columns are as narrow as their labels allow */
+#quickened-hud.exploring { gap: 6px; }
+#quickened-hud.exploring .qhud-col { min-width: 62px; }
+
 /* -------------------------------------------- */
 /*  Flyout                                      */
 /* -------------------------------------------- */

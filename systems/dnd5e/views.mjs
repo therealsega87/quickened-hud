@@ -2,7 +2,9 @@
  * dnd5e buttons and flyouts: the Spells button with its slot dots, the spells flyout with upcasting,
  * and the basic actions flyout. Each function returns HTML built with the core's helpers (h).
  */
-import { BASIC_ACTIONS, getCheckRows, getDeathSaves, getSlotSummary, getSpellColumns } from "./data.mjs";
+import {
+  BASIC_ACTIONS, getCheckRows, getDeathSaves, getFeatureGroups, getItemGroups, getRestInfo, getRituals, getSlotSummary, getSpellColumns
+} from "./data.mjs";
 
 /**
  * The Spells button: book icon and one row of dots per slot level.
@@ -19,12 +21,14 @@ export function renderSpellsButton(actor, h) {
 
 /**
  * The spells flyout: one column per level, with a button for each higher slot level a spell can use.
+ * On the exploration bar a first column casts rituals without a slot.
  * @param {Actor} actor
  * @param {object} h  Core helpers.
  */
 export function buildSpellsFlyout(actor, h) {
   const columns = getSpellColumns(actor);
-  if ( !columns.length ) return null;
+  const rituals = h.exploring ? getRituals(actor) : [];
+  if ( !columns.length && !rituals.length ) return null;
   const tag = (on, key, cls) => on ? `<span class="qhud-tag ${cls}">${h.t(`QHUD.Tag.${key}`)}</span>` : "";
   const cols = columns.map(col => {
     const pips = col.slots.flatMap(s => s.pips.map(full => `<i class="${full ? "full" : ""} ${s.pact ? "pact" : ""}"></i>`)).join("");
@@ -46,7 +50,58 @@ export function buildSpellsFlyout(actor, h) {
       <div class="qhud-scroll">${rows}</div>
     </section>`;
   }).join("");
-  return `${h.header(h.t("QHUD.Spells"))}<div class="qhud-lvls">${cols}</div>`;
+  const ritualCol = rituals.length ? `<section class="qhud-lvl">
+      <div class="qhud-lvl-head" data-tooltip="QHUD.RitualsHint"><span>${h.t("QHUD.Rituals")}</span><span class="qhud-count qhud-end-note">${
+        h.t("QHUD.NoSlot")}</span></div>
+      <div class="qhud-scroll">${rituals.map(e => entryRow(e, h, ` data-ritual="1"`)).join("")}</div>
+    </section>` : "";
+  return `${h.header(h.t("QHUD.Spells"))}<div class="qhud-lvls">${ritualCol}${cols}</div>`;
+}
+
+/** One usable row: icon, name, uses or quantity. */
+function entryRow(entry, h, attributes="") {
+  // A single-use item in several copies (rations, potions) counts by its copies
+  const single = entry.quantity && (entry.uses?.max === 1);
+  const count = [
+    entry.uses && !single ? `${entry.uses.value}/${entry.uses.max}` : "", entry.quantity ? `×${entry.quantity}` : ""
+  ].filter(Boolean).join(" ");
+  const dim = (entry.uses && (entry.uses.value <= 0)) || (entry.unavailable && !attributes);
+  return `<div class="qhud-row ${dim ? "dim" : ""} ${h.slotClass(entry)}">
+    <button type="button" class="qhud-row-main" data-action="use" data-item-id="${entry.itemId}"${attributes} ${h.tooltip(entry, "LEFT")}>
+      <img src="${h.esc(entry.img)}" alt=""><span class="qhud-row-name">${h.esc(entry.name)}</span>
+      ${count ? `<span class="qhud-count">${count}</span>` : ""}
+    </button></div>`;
+}
+
+/** A flyout with one column per group of entries, or null when there is none. */
+function groupsFlyout(title, groups, h) {
+  if ( !groups.length ) return null;
+  const cols = groups.map(g => `<section class="qhud-lvl">
+    <div class="qhud-lvl-head"><span>${h.esc(g.label)}</span></div>
+    <div class="qhud-scroll">${g.entries.map(e => entryRow(e, h)).join("")}</div>
+  </section>`).join("");
+  return `${h.header(h.t(title))}<div class="qhud-lvls">${cols}</div>`;
+}
+
+/** The items flyout: consumables, tools, other usable gear. */
+export const buildItemsFlyout = (actor, h) => groupsFlyout("QHUD.Items", getItemGroups(actor), h);
+
+/** The features flyout, by origin. */
+export const buildFeaturesFlyout = (actor, h) => groupsFlyout("QHUD.Features", getFeatureGroups(actor), h);
+
+/**
+ * The rests flyout: short and long rest, which open dnd5e's own dialogs, and the hit dice left.
+ * @param {Actor} actor
+ * @param {object} h  Core helpers.
+ */
+export function buildRestFlyout(actor, h) {
+  const { hitDice, allowed } = getRestInfo(actor);
+  const row = (type, icon, key) => `<div class="qhud-row"><button type="button" class="qhud-row-main" data-action="rest" data-rest="${type}">
+    <i class="${icon} qhud-row-icon"></i><span class="qhud-row-name">${h.t(key)}</span></button></div>`;
+  const rows = allowed ? row("short", "fa-solid fa-utensils", "QHUD.ShortRest") + row("long", "fa-solid fa-campground", "QHUD.LongRest") : "";
+  const dice = hitDice ? `<p class="qhud-note">${h.esc(game.i18n.format("QHUD.HitDice", hitDice))}</p>` : "";
+  return `${h.header(h.t("QHUD.Rest"))}<div class="qhud-list">${rows}</div>${
+    allowed ? "" : `<p class="qhud-note">${h.t("QHUD.RestByGM")}</p>`}${dice}`;
 }
 
 /**

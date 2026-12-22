@@ -53,6 +53,19 @@
     "Check": "Check",
     "Save": "Save",
     "Skills": "Skills",
-    "Passive": "Passive {value}"
+    "Passive": "Passive {value}",
+    "Items": "Items",
+    "Consumables": "Consumables",
+    "Tools": "Tools",
+    "Other": "Other",
+    "Features": "Features",
+    "Rituals": "Rituals",
+    "NoSlot": "no slot",
+    "RitualsHint": "Cast as a ritual: no spell slot is spent, and casting takes 10 minutes longer.",
+    "Rest": "Rest",
+    "ShortRest": "Short rest",
+    "LongRest": "Long rest",
+    "HitDice": "Hit Dice left: {value} of {max}",
+    "RestByGM": "In this world, only the GM can start a rest."
   }
 }

@@ -18,8 +18,10 @@ const SIMPLE_ACTIVITY_TYPES = new Set(["attack", "check", "damage", "heal", "sav
 /**
  * Build the data shown in the portrait and vitals zone.
  * @param {Actor} actor
+ * @param {object} [options]
+ * @param {boolean} [options.exploring]  On the exploration bar: adds passive Perception.
  */
-export function getVitals(actor) {
+export function getVitals(actor, { exploring=false }={}) {
   const attr = actor.system.attributes ?? {};
   const hp = attr.hp ?? {};
   const max = Math.max(hp.effectiveMax ?? hp.max ?? 0, 0);
@@ -31,6 +33,14 @@ export function getVitals(actor) {
   const stats = [];
   if ( ac !== null ) stats.push({ icon: "fa-solid fa-shield-halved", text: String(ac), tooltip: "DND5E.ArmorClass" });
   if ( speed !== null ) stats.push({ icon: "fa-solid fa-shoe-prints", text: `${speed} ${movement.units ?? "ft"}` });
+  const perception = actor.system.skills?.prc?.passive;
+  if ( exploring && Number.isFinite(perception) ) stats.push({
+    icon: "fa-solid fa-eye", text: String(perception), tooltip: "DND5E.PassivePerception"
+  });
+  if ( attr.exhaustion > 0 ) stats.push({
+    icon: "fa-solid fa-face-tired", text: String(attr.exhaustion),
+    tooltip: game.i18n.format("DND5E.ExhaustionLevel", { n: attr.exhaustion })
+  });
   const concentrating = actor.statuses?.has("concentrating") ?? false;
   const concentrationOn = [...(actor.concentration?.items ?? [])].map(i => i.name).join(", ");
   const legres = getResource(actor, "legres");
@@ -258,6 +268,84 @@ export function getSpellColumns(actor) {
   return columns;
 }
 
+/**
+ * Spells the actor can cast as rituals, without a slot. A wizard's need not be prepared.
+ * @param {Actor} actor
+ */
+export function getRituals(actor) {
+  return actor.items.filter(i => (i.type === "spell") && i.system.properties?.has("ritual")
+    && (isCastable(i) || (i.system.sourceItem === "class:wizard")))
+    .map(i => toEntry(i)).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* -------------------------------------------- */
+/*  Exploration: items, features, rests         */
+/* -------------------------------------------- */
+
+/** Groups with their entries sorted by name, empty groups left out. */
+function toGroups(groups) {
+  return groups.filter(g => g.entries.length)
+    .map(g => ({ ...g, entries: g.entries.sort((a, b) => a.name.localeCompare(b.name)) }));
+}
+
+/**
+ * Usable gear for the Items flyout: consumables, tools, then anything else with something to activate.
+ * Weapons are left to the full bar.
+ * @param {Actor} actor
+ * @returns {{label: string, entries: object[]}[]}
+ */
+export function getItemGroups(actor) {
+  const consumables = [];
+  const tools = [];
+  const other = [];
+  for ( const item of actor.items ) {
+    // Ammunition is spent by its weapon
+    if ( item.system.type?.value === "ammo" ) continue;
+    if ( item.type === "consumable" ) consumables.push(toEntry(item));
+    else if ( item.type === "tool" ) tools.push(toEntry(item));
+    else if ( !["weapon", "spell", "feat"].includes(item.type) && item.system.activities?.size ) other.push(toEntry(item));
+  }
+  for ( const e of consumables ) if ( actor.items.get(e.itemId).system.quantity === 0 ) e.unavailable = true;
+  return toGroups([
+    { label: game.i18n.localize("QHUD.Consumables"), entries: consumables },
+    { label: game.i18n.localize("QHUD.Tools"), entries: tools },
+    { label: game.i18n.localize("QHUD.Other"), entries: other }
+  ]);
+}
+
+/**
+ * Features with uses or something to activate, by origin (class, species, feat...).
+ * @param {Actor} actor
+ * @returns {{label: string, entries: object[]}[]}
+ */
+export function getFeatureGroups(actor) {
+  const byType = new Map();
+  for ( const item of actor.items ) {
+    if ( (item.type !== "feat") || !(item.system.activities?.size || item.system.uses?.max) ) continue;
+    const type = item.system.type?.value || "";
+    if ( !byType.has(type) ) byType.set(type, []);
+    byType.get(type).push(toEntry(item));
+  }
+  const types = CONFIG.DND5E.featureTypes;
+  const order = ["class", "race", "feat"];
+  const rank = type => (order.indexOf(type) + 1) || (type in types ? 10 : 20);
+  return toGroups([...byType.keys()].sort((a, b) => rank(a) - rank(b)).map(type => ({
+    label: game.i18n.localize(types[type]?.label ?? "QHUD.Other"), entries: byType.get(type)
+  })));
+}
+
+/**
+ * Hit dice left, and whether this user can start a rest (a dnd5e world setting can leave it to the GM).
+ * @param {Actor} actor
+ */
+export function getRestInfo(actor) {
+  const hd = actor.system.attributes?.hd;
+  return {
+    hitDice: hd?.max ? { value: hd.value, max: hd.max } : null,
+    allowed: game.user.isGM || game.settings.get("dnd5e", "allowRests")
+  };
+}
+
 /** Compact slot summary for the Spells button: one row per level with pips. */
 export function getSlotSummary(actor) {
   const rows = new Map();
@@ -308,8 +396,8 @@ function canSkipDialog(activity) {
  * @param {Function} fn
  */
 async function withTemplateHidden(activity, fn) {
-  // Areas and teleport destinations are both picked on the canvas
-  const hasTemplate = !!activity?.target?.template?.type || (activity?.type === "teleport");
+  // Areas, teleport destinations and summoned creatures are all placed on the canvas
+  const hasTemplate = !!activity?.target?.template?.type || ["teleport", "summon"].includes(activity?.type);
   return hasTemplate ? ctx.whilePlacing(fn) : fn();
 }
 
@@ -320,9 +408,10 @@ async function withTemplateHidden(activity, fn) {
  * @param {string} options.itemId
  * @param {string} [options.activityId]
  * @param {string} [options.slot]       Spell slot key, for spells (e.g. "spell2" or "pact").
+ * @param {boolean} [options.ritual]    Cast the spell as a ritual: no slot is spent.
  * @param {Event} [options.event]
  */
-export async function useEntry(actor, { itemId, activityId, slot, event }) {
+export async function useEntry(actor, { itemId, activityId, slot, ritual=false, event }) {
   const item = actor.items.get(itemId);
   if ( !item ) return;
   const activities = item.system.activities;
@@ -347,7 +436,8 @@ export async function useEntry(actor, { itemId, activityId, slot, event }) {
     rollEvent = new MouseEvent("click", { ...at, shiftKey: true });
   }
   const usage = { event: rollEvent };
-  if ( (item.type === "spell") && activity.requiresSpellSlot ) {
+  if ( ritual ) usage.consume = { spellSlot: false };
+  else if ( (item.type === "spell") && activity.requiresSpellSlot ) {
     const key = slot ?? pickSlot(actor, item);
     if ( !key ) {
       ui.notifications.warn(game.i18n.format("QHUD.NoSlots", { name: item.name }));

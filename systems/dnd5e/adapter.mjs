@@ -4,7 +4,8 @@
  */
 import ctx, { setContext } from "./context.mjs";
 import {
-  ECONOMY, findCombatant, getColumnEntries, recoverLegendaryActions, getDeathSaves, getResource, getVitals, hasSpells, openSheet, rollOptions,
+  ECONOMY, findCombatant, getColumnEntries, getDeathSaves, getFeatureGroups, getItemGroups, getResource, getVitals, hasSpells, openSheet,
+  recoverLegendaryActions, rollOptions,
   spendResource, useBasicAction, useEntry
 } from "./data.mjs";
 import {
@@ -12,7 +13,7 @@ import {
   isIncapacitated, isMidiActive, midiTracks, setMidiSpent, syncReactionDialogs, watchMidi, watchReactions
 } from "./midi.mjs";
 import {
-  buildBasicFlyout, buildChecksFlyout, buildSpellsFlyout, renderDeathButton, renderInitiativeButton, renderSpellsButton
+  buildBasicFlyout, buildChecksFlyout, buildFeaturesFlyout, buildItemsFlyout, buildRestFlyout, buildSpellsFlyout, renderDeathButton, renderInitiativeButton, renderSpellsButton
 } from "./views.mjs";
 
 /** How long Midi-QOL gets to cancel a use, or to record it itself, before the bar marks it. */
@@ -77,6 +78,14 @@ export default {
     "btn:basic", "btn:checks"
   ],
 
+  /** Out of combat characters get this shorter bar. The core adds the button to the full one. */
+  explorationLayout: [
+    "btn:death", "btn:initiative", "btn:checks", "btn:spells", "btn:items", "btn:features", "btn:rest", "|"
+  ],
+
+  /** NPCs keep the full bar: the GM selects them to see what they can do in a fight. */
+  canExplore: actor => actor.type === "character",
+
   /** The column where offered reactions appear. */
   promptColumn: "reaction",
 
@@ -102,6 +111,26 @@ export default {
       // Saving throws are how most conditions end
       keepWhenIncapacitated: true,
       flyout: (actor, h) => buildChecksFlyout(actor, h)
+    },
+    {
+      id: "items",
+      label: "QHUD.Items",
+      icon: "fa-solid fa-flask",
+      visible: actor => getItemGroups(actor).length > 0,
+      flyout: (actor, h) => buildItemsFlyout(actor, h)
+    },
+    {
+      id: "features",
+      label: "QHUD.Features",
+      icon: "fa-solid fa-star",
+      visible: actor => getFeatureGroups(actor).length > 0,
+      flyout: (actor, h) => buildFeaturesFlyout(actor, h)
+    },
+    {
+      id: "rest",
+      label: "QHUD.Rest",
+      icon: "fa-solid fa-campground",
+      flyout: (actor, h) => buildRestFlyout(actor, h)
     },
     {
       id: "death",
@@ -226,7 +255,7 @@ export default {
   /**
    * Use an entry clicked on the bar or in a flyout.
    * @param {Actor} actor
-   * @param {object} data   The clicked element's dataset: itemId, activityId, slot.
+   * @param {object} data   The clicked element's dataset: itemId, activityId, slot, ritual.
    * @param {Event} event
    */
   use(actor, data, event) {
@@ -234,6 +263,7 @@ export default {
       itemId: data.itemId,
       activityId: data.activityId || null,
       slot: data.slot || null,
+      ritual: !!data.ritual,
       event
     });
   },
@@ -257,6 +287,7 @@ export default {
       case "check": return actor.rollAbilityCheck({ ...config, ability: data.ability }, dialog);
       case "save": return actor.rollSavingThrow({ ...config, ability: data.ability }, dialog);
       case "skill": return actor.rollSkill({ ...config, skill: data.skill }, dialog);
+      case "rest": return (data.rest === "long") ? actor.longRest() : actor.shortRest();
       case "death-save": return actor.rollDeathSave(config, dialog);
       case "initiative": return actor.rollInitiative({ createCombatants: false, rerollInitiative: false });
       case "counter": return spendResource(actor, "legact", event?.shiftKey ? -1 : 1);

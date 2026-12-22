@@ -49,6 +49,8 @@ export function registerSettings(onChange) {
     }
   });
 
+  s("exploration", { label: "Exploration", type: Boolean, default: true });
+
   s("hoverDelay", {
     label: "HoverDelay",
     type: Number,

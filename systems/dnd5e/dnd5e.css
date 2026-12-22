@@ -94,3 +94,4 @@
 .theme-light .qhud-death { color: #a02a1e; }
 .qhud-check-row .qhud-row-name { flex: 1; }
 .qhud-check-row .qhud-roll + .qhud-roll { margin-left: 6px; }
+.qhud-end-note { margin-left: auto; }

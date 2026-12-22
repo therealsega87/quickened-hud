@@ -31,6 +31,10 @@ export class QuickenedHud {
     this.actor = null;
     /** Column entries of the last render, for the "More" flyouts. */
     this._columns = null;
+    /** Out of combat, show the full bar instead of the exploration one? Until the next combat. */
+    this._fullBar = false;
+    /** Is the exploration bar showing? */
+    this._exploring = false;
     /** How many entries of each column the last render put on the bar. */
     this._shown = {};
     /** What the adapter reported about the actor at the last render. */
@@ -78,6 +82,7 @@ export class QuickenedHud {
       header: flyoutHeader,
       keyHints,
       state: this._state,
+      exploring: this._exploring,
       tooltip: (entry, direction) => this.#tooltip(entry, direction),
       slotClass: entry => this.#slotClass(entry)
     };
@@ -134,14 +139,19 @@ export class QuickenedHud {
     const myTurn = isActorsTurn(actor);
     // Outside its own turn, in combat, the bar rests: portrait, HP and the columns marked "resting"
     const resting = inCombat && !myTurn;
+    if ( inCombat ) this._fullBar = false;
+    const canExplore = !inCombat && this.#hasExploration(actor);
+    this._exploring = canExplore && !this._fullBar;
     const columns = this.adapter.getEntries(actor, state);
     this._columns = columns;
 
     this.#applyAppearance();
     this.element.classList.toggle("incapacitated", !!state.incapacitated);
     this.element.classList.toggle("resting", resting);
+    this.element.classList.toggle("exploring", this._exploring);
 
     const parts = this.#layout(actor, { resting, economy, columns });
+    if ( canExplore ) parts.push(this.#renderContextButton());
     if ( !resting && this.#showMacros() ) parts.push(this.#renderMacroButton());
     if ( myTurn && this.#canEndTurn(actor) ) parts.push(this.#renderEndTurn());
     this.element.innerHTML = [
@@ -192,13 +202,26 @@ export class QuickenedHud {
     this._countdown = setInterval(tick, 500);
   }
 
+  /** Does this actor get the exploration bar out of combat? */
+  #hasExploration(actor) {
+    if ( !getSetting("exploration") || !this.adapter.explorationLayout ) return false;
+    return this.adapter.canExplore?.(actor) ?? true;
+  }
+
+  /** What stands on the bar now. An offered reaction brings its column to the exploration bar. */
+  #currentLayout() {
+    if ( !this._exploring ) return this.adapter.layout ?? [];
+    const column = this._state.prompt?.column;
+    return column ? [...this.adapter.explorationLayout, "|", `col:${column}`] : this.adapter.explorationLayout;
+  }
+
   /**
    * The adapter's layout, as HTML parts: "col:<id>" a column, "btn:<id>" a button, "|" a separator.
    * Separators are dropped where nothing stands on one side.
    */
   #layout(actor, { resting, economy, columns }) {
     const parts = [];
-    for ( const item of this.adapter.layout ?? [] ) {
+    for ( const item of this.#currentLayout() ) {
       if ( item === "|" ) {
         if ( parts.length && (parts.at(-1) !== "|") ) parts.push("|");
         continue;
@@ -215,7 +238,8 @@ export class QuickenedHud {
         parts.push(this.#renderButton(def, actor));
       }
     }
-    while ( parts.at(-1) === "|" ) parts.pop();
+    // The exploration bar goes on with the core's own buttons, so it may end with a separator
+    while ( !this._exploring && (parts.at(-1) === "|") ) parts.pop();
     return parts.map(p => (p === "|") ? `<div class="qhud-sep"></div>` : p);
   }
 
@@ -254,7 +278,7 @@ export class QuickenedHud {
   }
 
   #renderPortrait(actor) {
-    const v = this.adapter.getVitals(actor);
+    const v = this.adapter.getVitals(actor, { exploring: this._exploring });
     const action = a => a ? ` data-action="${a}"` : "";
     const badge = v.badge ? `<span class="qhud-badge ${v.badge.action ? "clickable" : ""}"${action(v.badge.action)}
       data-tooltip="${esc(v.badge.tooltip ?? "")}">${esc(v.badge.text)}</span>` : "";
@@ -295,7 +319,8 @@ export class QuickenedHud {
   }
 
   #renderSlot(entry, { spent=false }={}) {
-    const badge = entry.uses ? `<span class="qhud-uses">${entry.uses.value}/${entry.uses.max}</span>`
+    const single = entry.quantity && (entry.uses?.max === 1);
+    const badge = (entry.uses && !single) ? `<span class="qhud-uses">${entry.uses.value}/${entry.uses.max}</span>`
       : entry.quantity ? `<span class="qhud-uses">${entry.quantity}</span>` : "";
     const level = entry.level ? `<span class="qhud-level">${entry.level}</span>` : "";
     const empty = (entry.uses && (entry.uses.value <= 0)) || entry.unavailable;
@@ -341,6 +366,17 @@ export class QuickenedHud {
   #showMacros() {
     if ( !getSetting("macros") || !ui.hotbar ) return false;
     return getSetting("hideHotbar") || (ui.hotbar.slots ?? []).some(s => s.macro);
+  }
+
+  /** Out of combat: switch between the exploration bar and the full one. */
+  #renderContextButton() {
+    const key = this._exploring ? "Combat" : "Explore";
+    return `<div class="qhud-col" data-col="context">
+      <div class="qhud-label">${t(`QHUD.Context.${key}`)}</div>
+      <div class="qhud-slots"><button type="button" class="qhud-slot qhud-icon" data-action="context"
+        data-tooltip="QHUD.Context.${key}Hint" aria-label="${t(`QHUD.Context.${key}`)}"><i class="fa-solid ${
+        this._exploring ? "fa-swords" : "fa-compass"}"></i></button></div>
+    </div>`;
   }
 
   #renderMacroButton() {
@@ -424,7 +460,7 @@ export class QuickenedHud {
     el.addEventListener("contextmenu", ev => this.#onContext(ev));
     el.addEventListener("pointerover", ev => {
       const trigger = ev.target.closest("[data-flyout]");
-      if ( trigger && (ev.pointerType !== "touch") ) this.flyout.hover(trigger);
+      if ( trigger ) this.flyout.hover(trigger);
     });
     el.addEventListener("pointerout", ev => {
       const trigger = ev.target.closest("[data-flyout]");
@@ -451,7 +487,7 @@ export class QuickenedHud {
     const trigger = event.target.closest("[data-flyout]");
     if ( trigger ) {
       event.preventDefault();
-      // Click or tap opens the flyout locked, a second one closes it. Shift+click pins it, like a middle click
+      // A click opens the flyout locked, a second one closes it. Shift+click pins it, like a middle click
       const open = this.flyout.state?.trigger === trigger;
       if ( event.shiftKey ) this.flyout.open(trigger, { pinned: true });
       else if ( open && this.flyout.state.locked ) this.flyout.close();
@@ -462,6 +498,9 @@ export class QuickenedHud {
     if ( !target ) return;
     switch ( target.dataset.action ) {
       case "sheet": return actor.sheet?.render(true);
+      case "context":
+        this._fullBar = !this._fullBar;
+        return this.render();
       case "economy": return toggleSpent(actor, target.dataset.type);
       case "end-turn": return game.combat?.nextTurn();
       case "use": return this.#use(event, target);

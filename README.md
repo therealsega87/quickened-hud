@@ -56,6 +56,19 @@ Open the spells, click the **3** next to *Magic Missile*, and it is cast with a 
 - The bar hides while you place an area on the map, then comes back.
 - The **C** on your portrait shows you are concentrating. Click it to stop.
 
+### 🧭 Exploration
+
+<p align="center">
+  <img alt="The exploration bar with the Items flyout open, showing how many rations and torches are left" src="docs/images/exploration.jpg" width="560">
+</p>
+
+- Out of combat, characters get a shorter bar with **Checks**, **Spells**, **Items**, **Features** and **Rest**. The full bar comes back when their combat starts, and leaves when it ends.
+- Need to hit a door? The **Combat** button shows the full bar at any time.
+- Passive Perception sits next to your Armor Class and speed.
+- Rituals have a column of their own and never spend a slot. Wizards don't need to prepare them.
+- Consumables show how many you have left, tools roll their check, and features are grouped by class, species and feat.
+- Short and long rests open the dnd5e window you know, with your Hit Dice in view.
+
 ### 🎲 Rolls
 
 - The six abilities, their saving throws and every skill, with modifiers and proficiencies. One click rolls.
@@ -75,6 +88,7 @@ Open the spells, click the **3** next to *Magic Missile*, and it is cast with a 
 
 - The **Appearance** window sets theme, accent color, size and opacity, and shows every change on the bar as you make it.
 - Put the bar at the bottom, at the top or anywhere you drag it. Show it whenever a token is selected, only in combat or only with a shortcut.
+- Prefer one bar for everything? Turn the exploration bar off in the settings.
 - Item descriptions open next to the item or in a top corner of the screen.
 - A **Macros** button opens the macros of your current hotbar page. If you like, hide Foundry's hotbar: the 1-0 keys keep working.
 - Each player chooses their own settings.

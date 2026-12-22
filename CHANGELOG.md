@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- New: an exploration bar for characters out of combat, with Checks, Spells, Items, Features and Rest. It switches to the full bar and back when combat starts and ends; the Combat button switches by hand. A setting turns it off.
+- New: rituals have their own column when exploring and are cast without spending a slot.
+- New: passive Perception when exploring, and the exhaustion level whenever there is one.
+- Changed: single-use items in several copies (potions, rations) show how many are left instead of "1/1".
+- Changed: the bar hides while a summoned creature is placed on the map.
+
 ## 0.2.1
 
 - Fixed: with more than one scene in the scene list, item descriptions in a top corner opened too low and could cover the bar.

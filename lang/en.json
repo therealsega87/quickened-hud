@@ -20,6 +20,10 @@
         "Combat": "Only during combat",
         "Manual": "Only with the keyboard shortcut"
       },
+      "Exploration": {
+        "Name": "Exploration bar",
+        "Hint": "Out of combat, characters get a shorter bar with checks, spells, items, features and rests. The full bar comes back when their combat starts."
+      },
       "HoverDelay": {
         "Name": "Flyout opening delay (ms)",
         "Hint": "How long the pointer must rest on a button before its flyout opens."
@@ -80,6 +84,12 @@
       "DescHint": "In a corner they stay clear of the bar. In a narrow window, a wide spell list can still reach under them: try the other corner.",
       "Reset": "Defaults",
       "Save": "Save"
+    },
+    "Context": {
+      "Combat": "Combat",
+      "CombatHint": "Show the full bar, with attacks and actions. It goes back by itself after the next combat.",
+      "Explore": "Explore",
+      "ExploreHint": "Back to the exploration bar"
     }
   }
 }
