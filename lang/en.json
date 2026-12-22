@@ -9,7 +9,7 @@
       "Position": {
         "Name": "Position",
         "Hint": "Where the bar sits. Free remembers where you drag it.",
-        "Bottom": "Bottom center, above the hotbar",
+        "Bottom": "Bottom center",
         "Top": "Top center",
         "Free": "Free (drag the grip)"
       },
@@ -28,14 +28,6 @@
         "Name": "Flyout opening delay (ms)",
         "Hint": "How long the pointer must rest on a button before its flyout opens."
       },
-      "Macros": {
-        "Name": "Macro button",
-        "Hint": "Adds a Macros button to the bar that opens the macros of the current hotbar page."
-      },
-      "HideHotbar": {
-        "Name": "Hide Foundry's hotbar",
-        "Hint": "Hides the hotbar to free the bottom of the screen. The 1-0 keys keep running your macros, and the Macros button shows them."
-      },
       "KeyHints": {
         "Name": "Key hints in tooltips",
         "Hint": "Adds one line of mouse and key hints to item tooltips, such as which click uses an item and which opens its sheet."
@@ -43,6 +35,13 @@
       "ReactionsInBar": {
         "Name": "Reactions in the bar",
         "Hint": "When an automation module offers you a reaction, choose it in the bar instead of a window: the Reaction column lights up and a strip shows the time left. If the bar is hidden or shows another character, the window still appears."
+      },
+      "Hotbar": {
+        "Name": "Macros",
+        "Hint": "Where your macros are while the bar is on screen. Foundry's hotbar comes back whenever the bar is hidden, and the 1-0 keys always work.",
+        "Inside": "In a row inside the bar, in place of Foundry's hotbar",
+        "Button": "Behind a Macros button, in place of Foundry's hotbar",
+        "Foundry": "In Foundry's own hotbar"
       }
     },
     "Keybinding": {
@@ -51,7 +50,7 @@
     },
     "Macros": "Macros",
     "MacroPage": "Page {page}",
-    "MacroHint": "The 1-0 keys run these macros even with the hotbar hidden.",
+    "MacroHint": "The 1-0 keys run these macros.",
     "Waiting": "Waiting for rolls",
     "MacroDrop": "Drop a macro, item or spell here",
     "WaitingCount": "Waiting: {count}",
@@ -90,6 +89,7 @@
       "CombatHint": "Show the full bar, with attacks and actions. It goes back by itself after the next combat.",
       "Explore": "Explore",
       "ExploreHint": "Back to the exploration bar"
-    }
+    },
+    "Creatures": "Creatures"
   }
 }

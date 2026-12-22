@@ -16,10 +16,10 @@
 
 > Your whole turn in one bar: what you can do, what you have already spent, and any spell at any level in one click.
 
-Quickened HUD is a floating action bar for D&D 5e on Foundry VTT 14. It sits over the map and leaves Foundry's interface where it is. No other module is required.
+Quickened HUD is a floating action bar for D&D 5e on Foundry VTT 14. It sits over the map with your macros inside, takes the place of Foundry's hotbar and leaves the rest of the interface where it is. No other module is required.
 
 <p align="center">
-  <img alt="The bar at the bottom of the screen during a wizard's turn, with Foundry's own interface untouched around it" src="docs/images/overview.jpg" width="860">
+  <img alt="The bar at the bottom of the screen during a wizard's turn, with the macros in a row under the actions" src="docs/images/overview.jpg" width="860">
 </p>
 
 ---
@@ -81,7 +81,13 @@ Open the spells, click the **3** next to *Magic Missile*, and it is cast with a 
 </p>
 
 - Monsters need no setup: their attacks and abilities are already in the right columns.
-- With no token selected, the bar follows the creature whose turn it is, unless a player owns it.
+- With no token selected, the bar follows the creature whose turn it is. While a player acts, it rests on your last creature, with its reactions and legendary actions at hand.
+- The small button on the portrait lists every creature you play, in turn order and with their hit points. Creatures with the same name get a number, and resting on one outlines its token on the map. Pick one and the bar goes back to following the turn by itself.
+
+<p align="center">
+  <img alt="The creature list open over a goblin's bar, showing three numbered goblins and their hit points" src="docs/images/creatures.jpg" width="640">
+</p>
+
 - Legendary creatures get a **Legendary** column with a counter that refills on their turn. Legendary resistances sit next to the Armor Class.
 
 ### 🎨 Your bar
@@ -90,7 +96,8 @@ Open the spells, click the **3** next to *Magic Missile*, and it is cast with a 
 - Put the bar at the bottom, at the top or anywhere you drag it. Show it whenever a token is selected, only in combat or only with a shortcut.
 - Prefer one bar for everything? Turn the exploration bar off in the settings.
 - Item descriptions open next to the item or in a top corner of the screen.
-- A **Macros** button opens the macros of your current hotbar page. If you like, hide Foundry's hotbar: the 1-0 keys keep working.
+- Your macros sit in a row inside the bar, with pages, lock, volume and the game menu, and Foundry's hotbar goes away. It comes back whenever the bar is hidden, and the 1-0 keys always work. A setting puts the macros behind a button or back in Foundry's hotbar.
+- The bar keeps clear of the players list and the chat box, and shrinks a little or moves up in small windows.
 - Each player chooses their own settings.
 
 ## 📦 Installation

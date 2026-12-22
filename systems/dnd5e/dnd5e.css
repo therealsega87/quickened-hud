@@ -15,9 +15,15 @@
 .qhud-dotrow i.full, .qhud-pips i.full { background: var(--qhud-accent); border-color: var(--qhud-accent); }
 .qhud-dotrow i.pact.full, .qhud-pips i.pact.full { background: #a07ee0; border-color: #a07ee0; }
 
+/* Many slot levels: level number, then slots left */
+.qhud-slot-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 1px 7px; font-size: 11px; line-height: 11px; color: var(--qhud-accent); }
+.qhud-slot-grid b { margin-right: 3px; font-size: 8px; font-weight: 400; color: var(--qhud-subtle); }
+.qhud-slot-grid .none { color: var(--qhud-subtle); opacity: 0.6; }
+
 /* Spells flyout */
-.qhud-lvls { display: flex; gap: 12px; min-height: 0; overflow-x: auto; }
-.qhud-lvl { display: flex; flex-direction: column; width: 210px; min-height: 0; }
+/* Columns wrap when they do not fit side by side, and the whole flyout scrolls */
+.qhud-lvls { display: flex; flex-wrap: wrap; gap: 12px; }
+.qhud-lvl { width: 210px; }
 .qhud-lvl-head {
   display: flex;
   align-items: center;

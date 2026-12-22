@@ -418,8 +418,14 @@ export async function useEntry(actor, { itemId, activityId, slot, ritual=false, 
   let activity = activityId ? activities?.get(activityId) : null;
   if ( !activity && (activities?.size === 1) ) activity = activities.contents[0];
 
-  // Several activities and no choice made: let dnd5e ask which one
-  if ( !activity ) return item.use({ event, legacy: false });
+  // Several activities and no choice made: dnd5e asks which one, then it is used like any other
+  if ( !activity ) {
+    const usable = activities?.filter(a => a.canUse) ?? [];
+    const chooser = globalThis.dnd5e?.applications?.activity?.ActivityChoiceDialog;
+    if ( !usable.length || !chooser ) return item.use({ event, legacy: false });
+    activity = usable.length > 1 ? await chooser.create(item) : usable[0];
+    if ( !activity ) return;
+  }
 
   // dnd5e reads the event's modifier keys: Shift fast-forwards the rolls, Alt and Ctrl give
   // advantage and disadvantage. The bar uses Shift for the opposite (open the usage dialog),

@@ -19,12 +19,10 @@ export class Flyout {
    * @param {object} options
    * @param {Function} options.build  (id) => HTMLElement|string: builds the content for a trigger id.
    * @param {Function} options.onClick  (event, element) => void: click handler for content.
-   * @param {Function} [options.onContext]  (event, element) => boolean: right click on content; return true if handled.
    */
-  constructor({ build, onClick, onContext }) {
+  constructor({ build, onClick }) {
     this.build = build;
     this.onClick = onClick;
-    this.onContext = onContext;
     this.element = document.createElement("div");
     this.element.id = "quickened-hud-flyout";
     this.element.className = "themed theme-dark";
@@ -164,7 +162,7 @@ export class Flyout {
     const spaceAbove = bar.top - margin * 2;
     const spaceBelow = window.innerHeight - bar.bottom - margin * 2;
     const above = spaceAbove >= Math.min(f.height, spaceBelow) || spaceAbove > spaceBelow;
-    const maxH = Math.max(120, Math.min(window.innerHeight * 0.6, above ? spaceAbove : spaceBelow));
+    const maxH = Math.max(120, Math.min(window.innerHeight * 0.75, above ? spaceAbove : spaceBelow));
     // Rectangles are measured scaled, max-height applies before scaling
     el.style.maxHeight = `${maxH / scale}px`;
     const h = Math.min(f.height, maxH);
@@ -205,7 +203,8 @@ export class Flyout {
 
   #onContext(event) {
     event.preventDefault();
-    if ( this.onContext?.(event, this.element) ) return;
+    // Macros have a menu of their own
+    if ( event.target.closest(".qhud-macro-row") ) return;
     if ( this.state?.locked ) this.close();
   }
 }

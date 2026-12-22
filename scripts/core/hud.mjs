@@ -10,6 +10,9 @@ import { Flyout } from "./flyout.mjs";
 import { accentColor, getAppearance, isLightTheme, placeCorners } from "./appearance.mjs";
 import { chooseOffer, currentOffer, releaseHiddenOffers } from "./offers.mjs";
 import { dropOrphanTooltip, esc, flyoutHeader, keyHints, t } from "./helpers.mjs";
+import { activateMacros, buildMacroFlyout, clickHotbar, macroMode, renderMacroRow, syncHotbar } from "./macros.mjs";
+import { buildCreatureFlyout, getCreatures, highlightToken } from "./creatures.mjs";
+import { placeBar } from "./placement.mjs";
 
 /** Slots a column shows before the rest go to a "More" flyout, when the adapter does not say. */
 const DEFAULT_VISIBLE = 2;
@@ -31,6 +34,10 @@ export class QuickenedHud {
     this.actor = null;
     /** Column entries of the last render, for the "More" flyouts. */
     this._columns = null;
+    /** The creature chosen in the picker during combat, until the turn changes. */
+    this._picked = null;
+    /** The last creature the GM's bar showed in this combat. */
+    this._lastCreature = null;
     /** Out of combat, show the full bar instead of the exploration one? Until the next combat. */
     this._fullBar = false;
     /** Is the exploration bar showing? */
@@ -42,22 +49,11 @@ export class QuickenedHud {
 
     this.flyout = new Flyout({
       build: id => this.#buildFlyout(id),
-      onClick: (ev) => this.#onFlyoutClick(ev),
-      onContext: (ev) => {
-        const row = ev.target.closest("[data-action='macro']");
-        if ( !row ) return false;
-        game.macros.get(row.dataset.macroId)?.sheet?.render(true);
-        return true;
-      }
+      onClick: (ev) => this.#onFlyoutClick(ev)
     });
     this.flyout.element.dataset.system = adapter.id;
 
-    // Macros, items and spells can be dropped on a macro row, as on Foundry's hotbar
-    this.flyout.element.addEventListener("dragover", ev => {
-      if ( ev.target.closest("[data-macro-slot]") ) ev.preventDefault();
-    });
-    this.flyout.element.addEventListener("drop", ev => this.#onMacroDrop(ev));
-
+    for ( const el of [this.element, this.flyout.element] ) activateMacros(el);
     // The scene list or sidebar may have opened since the last redraw
     for ( const el of [this.element, this.flyout.element] ) el.addEventListener("pointerenter", placeCorners);
 
@@ -98,16 +94,52 @@ export class QuickenedHud {
     if ( getSetting("hidden") ) return null;
     const controlled = canvas.tokens?.controlled ?? [];
     let actor = controlled.at(-1)?.actor ?? null;
+    const combat = game.combat?.started ? game.combat : null;
+    // A creature picked during combat stays until the turn changes or a token is selected
+    if ( actor || (this._picked?.turn !== this.#turnKey()) ) this._picked = null;
+    actor ??= this._picked?.actor ?? null;
     if ( !actor && !game.user.isGM ) actor = game.user.character ?? null;
-    // The GM with nothing selected follows the turn: the creature acting now, when no player owns it
-    if ( !actor && game.user.isGM ) {
-      const current = game.combat?.started ? game.combat.combatant?.actor : null;
+    // The GM with nothing selected follows the turn. While a player acts, the last creature stays
+    // on a resting bar, with its reactions and legendary actions
+    if ( !actor && combat && game.user.isGM ) {
+      const current = combat.combatant?.actor;
       if ( current && !current.hasPlayerOwner ) actor = current;
+      else {
+        const creatures = getCreatures(this.adapter).filter(c => !c.combatant?.isDefeated);
+        actor = (creatures.find(c => c.actor.uuid === this._lastCreature) ?? creatures[0])?.actor ?? null;
+      }
     }
+    if ( game.user.isGM && combat && actor && !actor.hasPlayerOwner ) this._lastCreature = actor.uuid;
     if ( !actor || !actor.isOwner ) return null;
     if ( !this.adapter.isSupportedActor(actor) ) return null;
     if ( (show === "combat") && !getCombatant(actor) ) return null;
     return actor;
+  }
+
+  /** Identifies the current turn. */
+  #turnKey() {
+    const c = game.combat;
+    return c?.started ? `${c.id}.${c.round}.${c.turn}` : null;
+  }
+
+  /** The token of the creature on the bar, on the current scene. */
+  get #token() {
+    return this.actor?.token ?? this.actor?.getActiveTokens?.(false, true)[0] ?? null;
+  }
+
+  /** Show a creature chosen in the picker, and center the map on it. */
+  #pick(tokenId) {
+    const token = canvas.scene?.tokens.get(tokenId);
+    if ( !token?.actor ) return;
+    const turn = this.#turnKey();
+    // In combat nothing is selected, so the bar goes back to following the turn by itself
+    if ( turn ) {
+      this._picked = { actor: token.actor, turn };
+      canvas.tokens.releaseAll();
+    }
+    else token.object?.control({ releaseOthers: true });
+    if ( token.object ) canvas.animatePan({ ...token.object.center, duration: 250 });
+    this.render();
   }
 
   /* -------------------------------------------- */
@@ -119,6 +151,7 @@ export class QuickenedHud {
     this.actor = actor;
     if ( !actor ) {
       this.element.hidden = true;
+      syncHotbar(false);
       this.flyout.close();
       clearInterval(this._countdown);
       // Nothing on the bar: every reaction window the adapter hid must come back
@@ -152,17 +185,23 @@ export class QuickenedHud {
 
     const parts = this.#layout(actor, { resting, economy, columns });
     if ( canExplore ) parts.push(this.#renderContextButton());
-    if ( !resting && this.#showMacros() ) parts.push(this.#renderMacroButton());
+    const macros = macroMode();
+    if ( !resting && (macros === "button") ) parts.push(this.#renderMacroButton());
     if ( myTurn && this.#canEndTurn(actor) ) parts.push(this.#renderEndTurn());
+    this._creatures = getCreatures(this.adapter);
     this.element.innerHTML = [
+      `<div class="qhud-main">`,
       `<div class="qhud-grip" data-action="drag"><i class="fa-solid fa-grip-vertical"></i></div>`,
       this.#renderPortrait(actor),
       `<div class="qhud-sep"></div>`,
       ...parts,
+      `</div>`,
+      (macros === "inside") ? renderMacroRow() : "",
       this.#renderWaits(state.waits),
       this.#renderPrompt(state.prompt)
     ].join("");
     this.element.hidden = false;
+    syncHotbar(true);
     this.#position();
     this.#runCountdown(state.prompt);
     if ( this.flyout.isOpen ) this.flyout.refresh(this.element);
@@ -292,12 +331,19 @@ export class QuickenedHud {
           <div class="qhud-hp-temp" style="width:${hp.tempPct ?? 0}%"></div>
           <span>${hp.value} / ${hp.max}${temp}</span>
         </div>` : "";
+    // Several creatures to play: a button for the picker, and a number when names repeat
+    const creatures = this._creatures ?? [];
+    const token = this.#token;
+    const same = creatures.find(c => c.token === token);
+    const number = same && (same.name !== token.name) ? same.name.slice(token.name.length) : "";
+    const picker = creatures.length > 1 ? `<button type="button" class="qhud-pick" data-flyout="creatures"
+      aria-label="${t("QHUD.Creatures")}"><i class="fa-solid fa-users"></i></button>` : "";
     return `
-      <div class="qhud-portrait" data-action="sheet" data-tooltip="${esc(v.name)}">
-        <img src="${esc(v.img)}" alt="">${badge}
+      <div class="qhud-portrait" data-action="sheet" data-tooltip="${esc(v.name + number)}">
+        <img src="${esc(v.img)}" alt="">${badge}${picker}
       </div>
       <div class="qhud-vitals">
-        <div class="qhud-name">${esc(v.name)}</div>${hpBar}
+        <div class="qhud-name">${esc(v.name)}${number ? `<small>${esc(number)}</small>` : ""}</div>${hpBar}
         <div class="qhud-stats">${stats}</div>
       </div>`;
   }
@@ -362,12 +408,6 @@ export class QuickenedHud {
     </div>`;
   }
 
-  /** Show the Macros button when enabled and the current hotbar page has a macro, or the hotbar is hidden. */
-  #showMacros() {
-    if ( !getSetting("macros") || !ui.hotbar ) return false;
-    return getSetting("hideHotbar") || (ui.hotbar.slots ?? []).some(s => s.macro);
-  }
-
   /** Out of combat: switch between the exploration bar and the full one. */
   #renderContextButton() {
     const key = this._exploring ? "Combat" : "Explore";
@@ -404,35 +444,11 @@ export class QuickenedHud {
   #buildFlyout(id) {
     const actor = this.actor;
     if ( !actor ) return null;
-    if ( id === "macros" ) return this.#buildMacros();
+    if ( id === "macros" ) return buildMacroFlyout();
+    if ( id === "creatures" ) return (this._creatures?.length > 1) ? buildCreatureFlyout(this._creatures, this.adapter, actor) : null;
     if ( id?.startsWith("more-") ) return this.#buildMore(id.slice(5));
     const def = this.adapter.buttons?.find(b => b.id === id);
     return def?.flyout?.(actor, this.helpers) ?? null;
-  }
-
-  /** The macros of the current hotbar page, with arrows to change page. */
-  #buildMacros() {
-    const hotbar = ui.hotbar;
-    if ( !hotbar ) return null;
-    const page = hotbar.page ?? 1;
-    // Filled slots, plus the first empty one as a drop target
-    const slots = hotbar.slots ?? [];
-    const firstEmpty = slots.find(s => !s.macro);
-    const rows = slots.filter(s => s.macro || (s === firstEmpty)).map(s => {
-      const key = s.key ?? s.slot;
-      if ( !s.macro ) return `<div class="qhud-row empty" data-macro-slot="${s.slot ?? key}"><span class="qhud-row-main"><span class="qhud-key">${key % 10}</span>
-        <span class="qhud-row-name">${t("QHUD.MacroDrop")}</span></span></div>`;
-      return `<div class="qhud-row" data-macro-slot="${s.slot ?? key}"><button type="button" class="qhud-row-main" data-action="macro" data-macro-id="${s.macro.id}">
-        <span class="qhud-key">${key % 10}</span><img src="${esc(s.macro.img)}" alt="">
-        <span class="qhud-row-name">${esc(s.macro.name)}</span></button></div>`;
-    }).join("");
-    const pager = `<span class="qhud-pager">
-      <button type="button" data-action="macro-page" data-page="${page <= 1 ? 5 : page - 1}" aria-label="-"><i class="fa-solid fa-caret-left"></i></button>
-      ${game.i18n.format("QHUD.MacroPage", { page })}
-      <button type="button" data-action="macro-page" data-page="${page >= 5 ? 1 : page + 1}" aria-label="+"><i class="fa-solid fa-caret-right"></i></button>
-    </span>`;
-    return `${flyoutHeader(`${t("QHUD.Macros")} ${pager}`)}<div class="qhud-list qhud-scroll">${rows}</div>
-      <p class="qhud-note">${t("QHUD.MacroHint")}</p>`;
   }
 
   /** The entries of a column that did not fit on the bar. */
@@ -466,6 +482,16 @@ export class QuickenedHud {
       const trigger = ev.target.closest("[data-flyout]");
       if ( trigger && !trigger.contains(ev.relatedTarget) && !this.flyout.isOpen ) this.flyout.cancelHover();
     });
+    // Resting on the portrait or on a creature in the picker outlines its token on the map
+    const outline = (ev, on) => {
+      const row = ev.target.closest(".qhud-creature");
+      const token = row ? canvas.scene?.tokens.get(row.dataset.token) : ev.target.closest(".qhud-portrait") ? this.#token : null;
+      if ( token && !(row ?? ev.target.closest(".qhud-portrait")).contains(ev.relatedTarget) ) highlightToken(token, on, ev);
+    };
+    for ( const root of [el, this.flyout.element] ) {
+      root.addEventListener("pointerover", ev => outline(ev, true));
+      root.addEventListener("pointerout", ev => outline(ev, false));
+    }
     el.addEventListener("mousedown", ev => { if ( ev.button === 1 ) ev.preventDefault(); });
     el.addEventListener("auxclick", ev => {
       if ( ev.button !== 1 ) return;
@@ -484,6 +510,13 @@ export class QuickenedHud {
   async #onClick(event) {
     const actor = this.actor;
     if ( !actor ) return;
+    const macro = event.target.closest("[data-hotbar]");
+    if ( macro ) {
+      game.tooltip.deactivate();
+      clickHotbar(macro.dataset.hotbar);
+      // Mute and lock change the hotbar without redrawing it
+      return this.render();
+    }
     const trigger = event.target.closest("[data-flyout]");
     if ( trigger ) {
       event.preventDefault();
@@ -527,31 +560,20 @@ export class QuickenedHud {
     event.preventDefault();
     // Changing macro page keeps the flyout open
     if ( target.dataset.action === "macro-page" ) {
-      await ui.hotbar?.changePage(Number(target.dataset.page));
+      await ui.hotbar?.cyclePage(Number(target.dataset.direction));
       return this.flyout.refresh(this.element);
     }
     this.flyout.used();
     switch ( target.dataset.action ) {
       case "macro":
-        return game.macros.get(target.dataset.macroId)?.execute({}, { promptApproval: true });
+        return clickHotbar(target.dataset.hotbar);
+      case "pick":
+        return this.#pick(target.dataset.token);
       case "use":
         return this.#use(event, target);
       default:
         return this.adapter.onAction?.(target.dataset.action, { ...target.dataset }, event, actor);
     }
-  }
-
-  /** Assign a dropped macro, item or spell to a hotbar slot, the same way Foundry's hotbar does. */
-  async #onMacroDrop(event) {
-    const row = event.target.closest("[data-macro-slot]");
-    if ( !row ) return;
-    event.preventDefault();
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    const slot = Number(row.dataset.macroSlot);
-    if ( Hooks.call("hotbarDrop", ui.hotbar, data, slot) === false ) return this.flyout.refresh(this.element);
-    const macro = await Macro.implementation.fromDropData(data);
-    if ( macro ) await game.user.assignHotbarMacro(macro, slot);
-    this.flyout.refresh(this.element);
   }
 
   async #use(event, target) {
@@ -575,36 +597,22 @@ export class QuickenedHud {
     if ( el.hidden ) return;
     placeCorners();
     const mode = getSetting("position");
-    const scale = `scale(${getAppearance().scale / 100})`;
-    el.style.left = el.style.top = el.style.bottom = "";
-    if ( mode === "free" ) {
-      const { left, top } = game.settings.get(MODULE_ID, "freePosition") ?? {};
-      if ( Number.isFinite(left) && Number.isFinite(top) ) {
-        el.style.transformOrigin = "0 0";
-        el.style.transform = scale;
-        const r = el.getBoundingClientRect();
-        el.style.left = `${Math.max(0, Math.min(left, window.innerWidth - r.width))}px`;
-        el.style.top = `${Math.max(0, Math.min(top, window.innerHeight - r.height))}px`;
-        return;
-      }
+    const scale = getAppearance().scale / 100;
+    const size = { width: el.offsetWidth * scale, height: el.offsetHeight * scale };
+    const { left, top } = game.settings.get(MODULE_ID, "freePosition") ?? {};
+    const free = (mode === "free") && Number.isFinite(left) && Number.isFinite(top);
+    const place = free ? { left, top, fit: Math.min(1, (window.innerWidth - 16) / size.width) } : placeBar(mode, size);
+    this._scale = scale * place.fit;
+    if ( free ) {
+      place.left = Math.max(0, Math.min(left, window.innerWidth - (size.width * place.fit)));
+      place.top = Math.max(0, Math.min(top, window.innerHeight - (size.height * place.fit)));
     }
-    el.style.left = "50%";
-    el.style.transform = `translateX(-50%) ${scale}`;
-    if ( mode === "top" ) {
-      el.style.transformOrigin = "50% 0";
-      // #ui-top itself fills half the screen: measure what it holds, such as dnd5e's calendar
-      const held = [...document.querySelectorAll("#ui-top > :not(#loading, #notifications)")]
-        .map(e => e.getBoundingClientRect()).filter(r => r.height);
-      const bottom = Math.max(0, ...held.map(r => r.bottom));
-      // Room for the column labels, which stick out above the bar
-      el.style.top = `${Math.round(bottom + 20)}px`;
-    } else {
-      el.style.transformOrigin = "50% 100%";
-      const hotbar = document.getElementById("hotbar");
-      const visible = hotbar && (hotbar.offsetParent !== null);
-      const top = visible ? hotbar.getBoundingClientRect().top : window.innerHeight;
-      el.style.bottom = `${Math.round(window.innerHeight - top + 10)}px`;
-    }
+    const fromTop = place.top !== undefined;
+    el.style.transformOrigin = fromTop ? "0 0" : "0 100%";
+    el.style.transform = `scale(${this._scale})`;
+    el.style.left = `${Math.round(place.left)}px`;
+    el.style.top = fromTop ? `${Math.round(place.top)}px` : "";
+    el.style.bottom = fromTop ? "" : `${Math.round(place.bottom)}px`;
   }
 
   #startDrag(event) {
@@ -616,7 +624,7 @@ export class QuickenedHud {
     el.classList.add("dragging");
     const move = ev => {
       el.style.transformOrigin = "0 0";
-      el.style.transform = `scale(${getAppearance().scale / 100})`;
+      el.style.transform = `scale(${this._scale})`;
       el.style.bottom = "";
       el.style.left = `${ev.clientX - dx}px`;
       el.style.top = `${ev.clientY - dy}px`;

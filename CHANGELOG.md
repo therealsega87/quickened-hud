@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+
+- New: your macros are in a row inside the bar, in place of Foundry's hotbar: pages, lock, volume, menu, drag and drop, right-click menu and the 1-0 keys work as before. Foundry's hotbar comes back whenever the bar is hidden. The Macros setting can put them behind a button or leave them in Foundry's hotbar, and choices made in earlier versions are kept.
+- New: a creature list on the portrait, for the GM and for players with companions: turn order, hit points, numbers for creatures with the same name.
+- New: while a player acts, the GM's bar rests on the last creature, with its reactions and legendary actions.
+- New: the bar keeps clear of the players list and the chat box, and adapts to small windows.
+- Changed: attacks with several variants, as most 2024 monsters have, roll at once after you pick one.
+- Changed: spell lists too wide for the window wrap onto more rows.
+- Changed: with more than three slot levels, the Spells button shows the slots left at every level.
+
 ## 0.3.0
 
 - New: an exploration bar for characters out of combat, with Checks, Spells, Items, Features and Rest. It switches to the full bar and back when combat starts and ends; the Combat button switches by hand. A setting turns it off.

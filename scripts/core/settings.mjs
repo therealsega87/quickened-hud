@@ -62,14 +62,21 @@ export function registerSettings(onChange) {
 
   s("reactionsInBar", { label: "ReactionsInBar", type: Boolean, default: false });
 
-  s("macros", { label: "Macros", type: Boolean, default: true });
-
-  s("hideHotbar", {
-    label: "HideHotbar",
-    type: Boolean,
-    default: false,
-    onChange: value => { applyHotbarVisibility(value); onChange?.(); }
+  s("hotbar", {
+    label: "Hotbar",
+    type: String,
+    default: "inside",
+    choices: {
+      inside: "QHUD.Settings.Hotbar.Inside",
+      button: "QHUD.Settings.Hotbar.Button",
+      foundry: "QHUD.Settings.Hotbar.Foundry"
+    }
   });
+
+  // Up to 0.3.0 the hotbar had two settings of its own: read once by migrateHotbar
+  for ( const [key, initial] of [["macros", true], ["hideHotbar", false]] ) {
+    game.settings.register(MODULE_ID, key, { scope: "client", config: false, type: Boolean, default: initial });
+  }
 
   // Not shown in the settings window
   game.settings.register(MODULE_ID, "freePosition", {
@@ -89,11 +96,12 @@ export function registerSystemSettings(system, onChange) {
   system?.registerSettings?.(settingRegistrar(onChange));
 }
 
-/**
- * Hide or show Foundry's hotbar. Only hidden with CSS: the hotbar keeps working,
- * so the 1-0 keys still run macros.
- * @param {boolean} hidden
- */
-export function applyHotbarVisibility(hidden) {
-  document.body.classList.toggle("qhud-hide-hotbar", !!hidden);
+/** Carry over the hotbar choices made up to 0.3.0. */
+export async function migrateHotbar() {
+  const macros = game.settings.get(MODULE_ID, "macros");
+  const hidden = game.settings.get(MODULE_ID, "hideHotbar");
+  if ( macros && !hidden ) return;
+  await game.settings.set(MODULE_ID, "hotbar", hidden ? "button" : "foundry");
+  await game.settings.set(MODULE_ID, "macros", true);
+  await game.settings.set(MODULE_ID, "hideHotbar", false);
 }

@@ -7,12 +7,23 @@ import {
 } from "./data.mjs";
 
 /**
- * The Spells button: book icon and one row of dots per slot level.
+ * The Spells button: book icon and one row of dots per slot level, or the slots left at each level
+ * when there are more than three.
  * @param {Actor} actor
  * @param {object} h  Core helpers.
  */
 export function renderSpellsButton(actor, h) {
-  const rows = getSlotSummary(actor).slice(0, 4).map(r => `<div class="qhud-dotrow"><b>${r.level}</b>${
+  const levels = getSlotSummary(actor);
+  if ( levels.length > 3 ) {
+    const cells = levels.map(r => {
+      const left = r.pips.filter(p => p.full).length;
+      return `<span class="${left ? "" : "none"}"><b>${r.level}</b>${left}</span>`;
+    }).join("");
+    return `<button type="button" class="qhud-slot qhud-spells" data-flyout="spells" aria-label="${h.t("QHUD.Spells")}">
+      <i class="fa-solid fa-book-sparkles"></i><div class="qhud-slot-grid">${cells}</div>
+    </button>`;
+  }
+  const rows = levels.map(r => `<div class="qhud-dotrow"><b>${r.level}</b>${
     r.pips.map(p => `<i class="${p.full ? "full" : ""} ${p.pact ? "pact" : ""}"></i>`).join("")}</div>`).join("");
   return `<button type="button" class="qhud-slot qhud-spells" data-flyout="spells" aria-label="${h.t("QHUD.Spells")}">
     <i class="fa-solid fa-book-sparkles"></i><div class="qhud-dots">${rows}</div>
@@ -47,15 +58,15 @@ export function buildSpellsFlyout(actor, h) {
     }).join("");
     return `<section class="qhud-lvl">
       <div class="qhud-lvl-head"><span>${h.esc(col.label)}</span><span class="qhud-pips">${pips}</span>${count}</div>
-      <div class="qhud-scroll">${rows}</div>
+      <div>${rows}</div>
     </section>`;
   }).join("");
   const ritualCol = rituals.length ? `<section class="qhud-lvl">
       <div class="qhud-lvl-head" data-tooltip="QHUD.RitualsHint"><span>${h.t("QHUD.Rituals")}</span><span class="qhud-count qhud-end-note">${
         h.t("QHUD.NoSlot")}</span></div>
-      <div class="qhud-scroll">${rituals.map(e => entryRow(e, h, ` data-ritual="1"`)).join("")}</div>
+      <div>${rituals.map(e => entryRow(e, h, ` data-ritual="1"`)).join("")}</div>
     </section>` : "";
-  return `${h.header(h.t("QHUD.Spells"))}<div class="qhud-lvls">${ritualCol}${cols}</div>`;
+  return `${h.header(h.t("QHUD.Spells"))}<div class="qhud-lvls qhud-scroll">${ritualCol}${cols}</div>`;
 }
 
 /** One usable row: icon, name, uses or quantity. */
@@ -78,9 +89,9 @@ function groupsFlyout(title, groups, h) {
   if ( !groups.length ) return null;
   const cols = groups.map(g => `<section class="qhud-lvl">
     <div class="qhud-lvl-head"><span>${h.esc(g.label)}</span></div>
-    <div class="qhud-scroll">${g.entries.map(e => entryRow(e, h)).join("")}</div>
+    <div>${g.entries.map(e => entryRow(e, h)).join("")}</div>
   </section>`).join("");
-  return `${h.header(h.t(title))}<div class="qhud-lvls">${cols}</div>`;
+  return `${h.header(h.t(title))}<div class="qhud-lvls qhud-scroll">${cols}</div>`;
 }
 
 /** The items flyout: consumables, tools, other usable gear. */
@@ -157,7 +168,7 @@ export function buildChecksFlyout(actor, h) {
     <span class="qhud-row-name">${h.esc(s.label)}</span><small>${h.esc(s.abbr)}</small><b>${s.total}</b>
   </button></div>`;
   const half = Math.ceil(skills.length / 2);
-  return `${h.header(h.t("QHUD.Checks"))}<div class="qhud-lvls">
+  return `${h.header(h.t("QHUD.Checks"))}<div class="qhud-lvls qhud-scroll">
     <section class="qhud-lvl"><div class="qhud-lvl-head"><span>${h.t("QHUD.Abilities")}</span>
       <span class="qhud-check-cols"><span>${h.t("QHUD.Check")}</span><span>${h.t("QHUD.Save")}</span></span></div>${abilityRows}</section>
     <section class="qhud-lvl"><div class="qhud-lvl-head"><span>${h.t("QHUD.Skills")}</span></div>${skills.slice(0, half).map(skillRow).join("")}</section>

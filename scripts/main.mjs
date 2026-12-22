@@ -7,7 +7,7 @@
  * "ready": loads that system's adapter, and only that one, then creates the bar.
  * A world whose system has no adapter gets no bar and no error.
  */
-import { MODULE_ID, applyHotbarVisibility, getSetting, registerSettings, registerSystemSettings } from "./core/settings.mjs";
+import { MODULE_ID, getSetting, migrateHotbar, registerSettings, registerSystemSettings } from "./core/settings.mjs";
 import { getCombatant, getEconomy, isActorsTurn, setEconomyAdapter, setSpent } from "./core/economy.mjs";
 import { QuickenedHud } from "./core/hud.mjs";
 import { findSystem } from "./core/systems.mjs";
@@ -74,7 +74,7 @@ Hooks.once("ready", async () => {
   await adapter.init?.(context);
   setEconomyAdapter(adapter);
 
-  applyHotbarVisibility(getSetting("hideHotbar"));
+  await migrateHotbar();
   await migrateAppearance();
   hud = new QuickenedHud(adapter);
   setupOffers({ isOnBar: context.isOnBar, rerender });
@@ -141,3 +141,5 @@ for ( const hook of ["combatStart", "updateCombat", "deleteCombat", "createComba
 
 // The hotbar can collapse or move: keep the bar above it
 Hooks.on("renderHotbar", () => hud?.render());
+Hooks.on("collapseSidebar", rerender);
+Hooks.on("renderPlayers", rerender);

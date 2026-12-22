@@ -1,5 +1,5 @@
 # Attaches module.json and quickened-hud.zip to every release you publish on GitHub.
-# It never creates a release. Tag the release "v" + the version in module.json (e.g. v0.1.9).
+# It never creates a release. Tag the release "v" + the version in module.json (e.g. v0.9.0).
 name: Release assets
 
 on:
