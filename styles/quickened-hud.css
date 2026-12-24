@@ -1,5 +1,3 @@
-/* Quickened HUD: Foundry v14 native look. */
-
 #quickened-hud,
 #quickened-hud-flyout {
   --qhud-accent: #ee9b3a;
@@ -15,10 +13,6 @@
   color: var(--qhud-text);
   pointer-events: auto;
 }
-
-/* -------------------------------------------- */
-/*  Bar                                         */
-/* -------------------------------------------- */
 
 #quickened-hud {
   position: fixed;
@@ -52,6 +46,11 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
   cursor: pointer;
 }
 
+:where(#quickened-hud, #quickened-hud-flyout) button:focus-visible {
+  outline: 2px solid var(--qhud-accent);
+  outline-offset: 1px;
+}
+
 .qhud-grip {
   align-self: center;
   color: var(--qhud-subtle);
@@ -66,7 +65,6 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
   background: var(--qhud-border);
 }
 
-/* Portrait and vitals */
 .qhud-portrait {
   position: relative;
   align-self: center;
@@ -100,7 +98,6 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
   line-height: 15px;
   text-align: center;
 }
-/* Creature picker */
 .qhud-pick {
   position: absolute;
   left: -7px;
@@ -158,8 +155,7 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
 .qhud-stats { display: flex; gap: 10px; font-size: 12px; color: var(--color-light-3, #e7d1b1); }
 .qhud-stats i { margin-right: 3px; font-size: 10px; color: var(--qhud-subtle); }
 
-/* Columns */
-.qhud-col { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 80px; }
+.qhud-col { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 62px; }
 .qhud-label {
   position: absolute;
   top: -27px;
@@ -186,7 +182,6 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
   cursor: pointer;
 }
 .qhud-label.spent .qhud-pip { background: transparent; border: 1px solid var(--qhud-subtle); }
-/* An economy column with nothing in it shrinks to its tracker pill. */
 .qhud-col.empty { min-width: 0; justify-content: center; }
 .qhud-col.empty .qhud-label { position: static; transform: none; }
 .qhud-col.empty .qhud-slots { display: none; }
@@ -224,7 +219,6 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
 .qhud-more { font-size: 13px; color: var(--color-light-3, #e7d1b1); border-style: dashed; background: transparent; }
 .qhud-icon { font-size: 19px; }
 
-/* End turn */
 .qhud-end {
   width: var(--qhud-slot);
   height: var(--qhud-slot);
@@ -238,18 +232,11 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
 }
 #quickened-hud .qhud-end:hover { background: rgba(201, 89, 63, 0.5); }
 
-/* Resting: outside its own turn the bar keeps portrait, HP and reactions */
 #quickened-hud.resting { opacity: 0.85; }
 #quickened-hud.resting .qhud-main { gap: 8px; }
 #quickened-hud.resting:hover { opacity: 1; }
 
-/* Exploring: only buttons, so the columns are as narrow as their labels allow */
 #quickened-hud.exploring .qhud-main { gap: 6px; }
-#quickened-hud.exploring .qhud-col { min-width: 62px; }
-
-/* -------------------------------------------- */
-/*  Flyout                                      */
-/* -------------------------------------------- */
 
 #quickened-hud-flyout {
   position: fixed;
@@ -294,7 +281,6 @@ body.qhud-placing #quickened-hud-flyout { opacity: 0; pointer-events: none; }
 .qhud-row-icon { width: 24px; text-align: center; color: var(--qhud-subtle); }
 .qhud-row-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Macros */
 body.qhud-hide-hotbar #hotbar { display: none; }
 .qhud-macros {
   display: flex;
@@ -327,7 +313,6 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 .qhud-pager button { padding: 0 3px; color: var(--qhud-text); }
 .qhud-note { margin: 6px 4px 0; max-width: 220px; font-size: 11px; color: var(--qhud-subtle); }
 
-/* States an adapter can report: out of range, waiting for rolls, incapacitated */
 #quickened-hud .qhud-slot.out-of-range { border-color: #b33a2c; box-shadow: 0 0 0 1px #b33a2c inset; }
 #quickened-hud .qhud-slot.long-range { border-color: #c9a13f; }
 .qhud-row.out-of-range .qhud-row-name { color: #e0705f; text-decoration: line-through; }
@@ -355,10 +340,6 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 /* Buttons marked "keep" (checks, death saves, macros), End turn and an offered reaction stay usable */
 #quickened-hud.incapacitated .qhud-col:not(.qhud-keep, .prompted) { filter: grayscale(1); opacity: 0.4; pointer-events: none; }
 
-/* -------------------------------------------- */
-/*  Light interface                             */
-/* -------------------------------------------- */
-
 #quickened-hud.theme-light,
 #quickened-hud-flyout.theme-light {
   --qhud-base: #f7f3e8;
@@ -368,29 +349,25 @@ body.qhud-hide-hotbar #hotbar { display: none; }
   --qhud-subtle: var(--color-dark-5, #6b6b6b);
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
 }
-.theme-light .qhud-label { background: var(--color-light-1, #f7f3e8); color: var(--color-dark-3, #444); }
-.theme-light .qhud-stats { color: var(--color-dark-3, #444); }
-.theme-light .qhud-slot { background: rgba(255, 255, 255, 0.6); border-color: var(--color-light-5, #9f8475); }
-.theme-light .qhud-more { color: var(--color-dark-3, #444); background: transparent; }
-.theme-light .qhud-icon { color: var(--color-dark-2, #2a2a2a); }
-.theme-light .qhud-badge { background: var(--color-light-1, #f7f3e8); }
-.theme-light .qhud-row:hover { background: rgba(201, 89, 63, 0.15); }
-.theme-light .qhud-end { background: rgba(201, 89, 63, 0.15); color: var(--color-dark-2, #2a2a2a); }
+/* Not a bare .theme-light: <body> carries it too, for the theme of Foundry's applications */
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-label { background: var(--color-light-1, #f7f3e8); color: var(--color-dark-3, #444); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-stats { color: var(--color-dark-3, #444); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-slot { background: rgba(255, 255, 255, 0.6); border-color: var(--color-light-5, #9f8475); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-more { color: var(--color-dark-3, #444); background: transparent; }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-icon { color: var(--color-dark-2, #2a2a2a); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-badge { background: var(--color-light-1, #f7f3e8); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-row:hover { background: rgba(201, 89, 63, 0.15); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-end { background: rgba(201, 89, 63, 0.15); color: var(--color-dark-2, #2a2a2a); }
 
-/* Small windows: smaller slots, then narrower columns */
 @media (max-width: 1599px) {
   #quickened-hud, #quickened-hud-flyout { --qhud-slot: 40px; }
 }
 @media (max-width: 1365px) {
   #quickened-hud, #quickened-hud-flyout { --qhud-slot: 36px; }
   .qhud-main { gap: 7px; }
-  .qhud-col { min-width: 66px; }
+  .qhud-col { min-width: 56px; }
   .qhud-vitals { min-width: 116px; max-width: 140px; }
 }
-
-/* -------------------------------------------- */
-/*  Key hints inside item tooltips              */
-/* -------------------------------------------- */
 
 .qhud-tip-keys {
   display: flex;
@@ -402,10 +379,6 @@ body.qhud-hide-hotbar #hotbar { display: none; }
   font-size: 11px;
   opacity: 0.75;
 }
-
-/* -------------------------------------------- */
-/*  Reaction prompt                             */
-/* -------------------------------------------- */
 
 @keyframes qhud-prompt {
   0%, 100% { box-shadow: 0 0 0 1px var(--qhud-accent), 0 0 4px var(--qhud-accent); }
@@ -421,7 +394,6 @@ body.qhud-hide-hotbar #hotbar { display: none; }
   #quickened-hud .qhud-slot.prompted { animation: none; box-shadow: 0 0 0 2px var(--qhud-accent); }
 }
 
-/* "Reactions in the bar": the strip above the bar, over the column labels */
 .qhud-prompt {
   position: absolute;
   bottom: calc(100% + 20px);
@@ -440,6 +412,7 @@ body.qhud-hide-hotbar #hotbar { display: none; }
   border-radius: 8px;
   box-shadow: 0 0 10px var(--qhud-accent);
 }
+.qhud-prompt.below { bottom: auto; top: calc(100% + 8px); }
 .qhud-prompt > i { color: var(--qhud-accent); }
 .qhud-prompt-text { overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
 .qhud-prompt-time { min-width: 26px; text-align: right; font-weight: 600; color: var(--qhud-accent); }
@@ -452,14 +425,13 @@ body.qhud-hide-hotbar #hotbar { display: none; }
 }
 #quickened-hud .qhud-prompt-decline:hover { border-color: var(--qhud-accent); }
 
-/* Clickable portrait badge and stats; counters on column labels (legendary actions...) */
 #quickened-hud .clickable { cursor: pointer; }
 #quickened-hud .qhud-stats .clickable:hover, #quickened-hud .qhud-badge.clickable:hover { color: var(--qhud-accent); }
 .qhud-counter { display: inline-flex; gap: 2px; margin-left: 2px; cursor: pointer; }
 .qhud-counter i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--qhud-subtle); }
 .qhud-counter i.full { background: var(--qhud-accent); border-color: var(--qhud-accent); }
 
-/* Item descriptions in a fixed corner. Foundry places its tooltip with inline styles, hence !important. */
+/* Foundry places its tooltip with inline styles, hence !important */
 #tooltip.qhud-corner {
   bottom: auto !important;
   overflow: hidden;

@@ -1,8 +1,4 @@
-/**
- * Where the bar goes: centered at the bottom or top of the window, clear of Foundry's own interface.
- */
-
-/** Gap kept from the window's edges and from other elements. */
+/** Kept from the window's edges and from other elements. */
 const GAP = 8;
 
 /** Smallest size the bar shrinks to before it moves above the players list and the chat box. */
@@ -14,15 +10,15 @@ const rectOf = selector => {
 };
 
 /**
+ * Where the bar goes, clear of Foundry's own interface.
  * @param {"bottom"|"top"} mode
- * @param {{width: number, height: number}} size  The bar's size at the user's scale.
+ * @param {number} width  The bar's width at the user's scale.
  * @returns {{left: number, top?: number, bottom?: number, fit: number}}  fit: extra scale to fit the window.
  */
-export function placeBar(mode, { width }) {
+export function placeBar(mode, width) {
   const { innerWidth, innerHeight } = window;
   const right = Math.min(rectOf("#sidebar")?.left ?? innerWidth, innerWidth) - GAP;
   const left = (rectOf("#scene-controls")?.right ?? 0) + GAP;
-  /** Center the bar in the window, or as close to it as these limits allow. */
   const center = (fit, min, max) => {
     const w = width * fit;
     return Math.max(min, Math.min((innerWidth - w) / 2, max - w));
@@ -49,7 +45,6 @@ export function placeBar(mode, { width }) {
   const max = Math.min(chat?.left ?? right, right) - GAP;
   const fit = Math.min(1, (max - min) / width);
   if ( fit >= MIN_FIT ) return { left: center(fit, min, max), bottom: GAP, fit };
-  // Not enough room there: above both
-  const tops = [players, chat].filter(r => r && (r.bottom > innerHeight - 200)).map(r => r.top);
-  return { left: center(wide, left, right), bottom: innerHeight - Math.min(innerHeight, ...tops) + GAP, fit: wide };
+  const inTheWay = [players, chat].filter(r => r && (r.bottom > innerHeight - 200) && (r.left < right));
+  return { left: center(wide, left, right), bottom: innerHeight - Math.min(innerHeight, ...inTheWay.map(r => r.top)) + GAP, fit: wide };
 }

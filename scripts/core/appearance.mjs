@@ -1,8 +1,4 @@
-/**
- * Appearance: theme, accent color, size, background opacity and where item descriptions open.
- * One client setting holds them all; the Appearance window edits it with a live preview on the bar.
- */
-import { MODULE_ID } from "./settings.mjs";
+import { MODULE_ID, getSetting } from "./settings.mjs";
 import { esc, t } from "./helpers.mjs";
 
 const DEFAULT_ACCENT = "#ee9b3a";
@@ -21,26 +17,23 @@ const LIMITS = { scale: [75, 140, 5], opacity: [40, 100, 5] };
 /** Values being tried in the open Appearance window, not saved yet. */
 let preview = null;
 
-/** The appearance to draw with now: the preview, else the saved values. */
 export function getAppearance() {
-  return { ...DEFAULTS, ...(preview ?? game.settings.get(MODULE_ID, "appearance")) };
+  return { ...DEFAULTS, ...(preview ?? getSetting("appearance")) };
 }
 
-/** The accent as a CSS color. Carolingian UI themes Foundry through --color-warm-2. */
+/** Carolingian UI themes Foundry through --color-warm-2. */
 export function accentColor({ accentMode, accent }) {
   if ( accentMode === "custom" ) return accent;
   return game.modules.get("crlngn-ui")?.active ? "var(--color-warm-2)" : DEFAULT_ACCENT;
 }
 
-/** Is the light theme in use? "auto" follows Foundry's interface color scheme. */
 export function isLightTheme({ theme }) {
   if ( theme !== "auto" ) return theme === "light";
-  const scheme = game.settings.get("core", "uiConfig")?.colorScheme?.interface
-    || (document.body.classList.contains("theme-light") ? "light" : "dark");
-  return scheme === "light";
+  // The class on <body> follows Foundry's applications, not its interface
+  const scheme = game.settings.get("core", "uiConfig").colorScheme.interface;
+  return scheme ? scheme === "light" : matchMedia("(prefers-color-scheme: light)").matches;
 }
 
-/** Class that pins an item description to a corner of the screen, or "" to leave it next to the item. */
 export function descriptionClass() {
   const { descriptions } = getAppearance();
   return (descriptions === "item") ? "" : `qhud-corner qhud-corner-${descriptions}`;
@@ -62,15 +55,11 @@ export function placeCorners() {
   style.setProperty("--qhud-corner-right", `${Math.round(window.innerWidth - (sidebar?.left ?? window.innerWidth) + 12)}px`);
 }
 
-/**
- * Register the appearance setting and its window.
- * @param {Function} onChange  Redraws the bar.
- */
 export function registerAppearance(onChange) {
   game.settings.register(MODULE_ID, "appearance", {
     scope: "client", config: false, type: Object, default: { ...DEFAULTS }, onChange
   });
-  // Up to 0.1.9 the accent color was a setting of its own: read once by migrateAppearance
+  // Up to 0.1.9 the accent color was a setting of its own: see migrateAppearance
   game.settings.register(MODULE_ID, "accent", { scope: "client", config: false, type: String, default: DEFAULT_ACCENT });
   AppearanceConfig.redraw = onChange;
   game.settings.registerMenu(MODULE_ID, "appearanceMenu", {
@@ -83,15 +72,12 @@ export function registerAppearance(onChange) {
   });
 }
 
-/** Carry over an accent color chosen in 0.1.x. */
 export async function migrateAppearance() {
-  const old = String(game.settings.get(MODULE_ID, "accent"));
+  const old = String(getSetting("accent"));
   if ( old.toLowerCase() === DEFAULT_ACCENT ) return;
   await game.settings.set(MODULE_ID, "appearance", { ...getAppearance(), accentMode: "custom", accent: old });
   await game.settings.set(MODULE_ID, "accent", DEFAULT_ACCENT);
 }
-
-/* -------------------------------------------- */
 
 class AppearanceConfig extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -104,7 +90,6 @@ class AppearanceConfig extends foundry.applications.api.ApplicationV2 {
     actions: { reset: AppearanceConfig.#reset }
   };
 
-  /** Set by registerAppearance. */
   static redraw = null;
 
   async _renderHTML() {
@@ -148,7 +133,6 @@ class AppearanceConfig extends foundry.applications.api.ApplicationV2 {
     AppearanceConfig.redraw?.();
   }
 
-  /** The form's values, limited to what the bar can draw. */
   #values() {
     const data = new foundry.applications.ux.FormDataExtended(this.element).object;
     const out = { ...DEFAULTS };
@@ -164,7 +148,6 @@ class AppearanceConfig extends foundry.applications.api.ApplicationV2 {
     AppearanceConfig.redraw?.();
   }
 
-  /** The color only matters when it is the custom one. */
   #syncAccent() {
     const mode = this.element.querySelector("[name=accentMode]")?.value;
     const picker = this.element.querySelector("color-picker");

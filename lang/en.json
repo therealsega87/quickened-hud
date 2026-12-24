@@ -90,6 +90,7 @@
       "Explore": "Explore",
       "ExploreHint": "Back to the exploration bar"
     },
-    "Creatures": "Creatures"
+    "Creatures": "Creatures",
+    "Error": "Quickened HUD ran into a problem. The details are in the console (F12)."
   }
 }

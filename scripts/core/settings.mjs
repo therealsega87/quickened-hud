@@ -1,14 +1,10 @@
 export const MODULE_ID = "quickened-hud";
 
-/** Read one of the module's settings. */
 export function getSetting(key) {
   return game.settings.get(MODULE_ID, key);
 }
 
-/**
- * A register(key, data) function for visible client settings, named from QHUD.Settings.<label>.
- * @param {Function} onChange  Called when the setting changes, unless data has its own onChange.
- */
+/** A register(key, data) function. Names and hints come from QHUD.Settings.<label>. */
 function settingRegistrar(onChange) {
   return (key, data) => game.settings.register(MODULE_ID, key, {
     name: `QHUD.Settings.${data.label}.Name`,
@@ -20,10 +16,6 @@ function settingRegistrar(onChange) {
   });
 }
 
-/**
- * Register the core settings, plus the hidden ones (remembered free position, shown or hidden).
- * @param {Function} onChange  Called when a visible setting changes.
- */
 export function registerSettings(onChange) {
   const s = settingRegistrar(onChange);
 
@@ -42,6 +34,10 @@ export function registerSettings(onChange) {
     label: "Show",
     type: String,
     default: "selected",
+    onChange: async mode => {
+      await game.settings.set(MODULE_ID, "hidden", mode === "manual");
+      onChange();
+    },
     choices: {
       selected: "QHUD.Settings.Show.Selected",
       combat: "QHUD.Settings.Show.Combat",
@@ -73,12 +69,11 @@ export function registerSettings(onChange) {
     }
   });
 
-  // Up to 0.3.0 the hotbar had two settings of its own: read once by migrateHotbar
+  // Up to 0.3.0 the hotbar had two settings of its own: see migrateHotbar
   for ( const [key, initial] of [["macros", true], ["hideHotbar", false]] ) {
     game.settings.register(MODULE_ID, key, { scope: "client", config: false, type: Boolean, default: initial });
   }
 
-  // Not shown in the settings window
   game.settings.register(MODULE_ID, "freePosition", {
     scope: "client", config: false, type: Object, default: { left: null, top: null }
   });
@@ -87,19 +82,13 @@ export function registerSettings(onChange) {
   });
 }
 
-/**
- * Register the settings of the world's game system (its manifest's registerSettings), after the core ones.
- * @param {object} system      The system manifest.
- * @param {Function} onChange
- */
 export function registerSystemSettings(system, onChange) {
-  system?.registerSettings?.(settingRegistrar(onChange));
+  system.registerSettings?.(settingRegistrar(onChange));
 }
 
-/** Carry over the hotbar choices made up to 0.3.0. */
 export async function migrateHotbar() {
-  const macros = game.settings.get(MODULE_ID, "macros");
-  const hidden = game.settings.get(MODULE_ID, "hideHotbar");
+  const macros = getSetting("macros");
+  const hidden = getSetting("hideHotbar");
   if ( macros && !hidden ) return;
   await game.settings.set(MODULE_ID, "hotbar", hidden ? "button" : "foundry");
   await game.settings.set(MODULE_ID, "macros", true);

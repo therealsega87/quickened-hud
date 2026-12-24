@@ -1,28 +1,22 @@
-/**
- * Flyouts: panels that open over a bar button.
- *
- * - Resting the pointer on a button opens its flyout after the "hoverDelay" setting.
- * - Moving more than LEAVE_BUFFER px away from both closes it.
- * - A click on the button locks it: it stays while the pointer moves away, and closes once
- *   something in it is used.
- * - A middle click or Shift+click pins it (accent border and lock): it also stays after a use.
- * - A right click on it, Esc or another click on its button closes it.
- */
 import { getSetting } from "./settings.mjs";
-import { dropOrphanTooltip } from "./helpers.mjs";
+import { dropOrphanTooltip, isPlacing } from "./helpers.mjs";
 import { getAppearance } from "./appearance.mjs";
 
+/** How far the pointer can stray, in pixels, before a menu opened by hovering closes. */
 const LEAVE_BUFFER = 50;
 
+/**
+ * Menus over the bar's buttons. Opened by hovering, one closes when the pointer leaves. A click on its button
+ * locks it until something in it is used; a middle click or Shift+click pins it, and it survives uses too.
+ */
 export class Flyout {
   /**
    * @param {object} options
-   * @param {Function} options.build  (id) => HTMLElement|string: builds the content for a trigger id.
-   * @param {Function} options.onClick  (event, element) => void: click handler for content.
+   * @param {(id: string) => HTMLElement|string|null} options.build
+   * @param {(event: Event) => void} options.onClick
    */
   constructor({ build, onClick }) {
     this.build = build;
-    this.onClick = onClick;
     this.element = document.createElement("div");
     this.element.id = "quickened-hud-flyout";
     this.element.className = "themed theme-dark";
@@ -33,7 +27,7 @@ export class Flyout {
     this.state = null;
     this._timer = null;
 
-    this.element.addEventListener("click", ev => this.onClick(ev, this.element));
+    this.element.addEventListener("click", onClick);
     this.element.addEventListener("contextmenu", ev => this.#onContext(ev));
     this.element.addEventListener("mousedown", ev => { if ( ev.button === 1 ) ev.preventDefault(); });
     this.element.addEventListener("auxclick", ev => {
@@ -41,19 +35,14 @@ export class Flyout {
       ev.preventDefault();
       this.togglePin();
     });
-    this._onPointerMove = this.#onPointerMove.bind(this);
-    this._onKeyDown = this.#onKeyDown.bind(this);
-    document.addEventListener("pointermove", this._onPointerMove, { passive: true });
-    document.addEventListener("keydown", this._onKeyDown);
+    document.addEventListener("pointermove", ev => this.#onPointerMove(ev), { passive: true });
+    document.addEventListener("keydown", ev => this.#onKeyDown(ev));
   }
 
   get isOpen() {
     return !!this.state;
   }
 
-  /* -------------------------------------------- */
-
-  /** Start the hover delay for a trigger. */
   hover(trigger) {
     if ( this.state?.locked ) return;
     if ( this.state?.trigger === trigger ) return;
@@ -63,21 +52,16 @@ export class Flyout {
     this._timer = setTimeout(() => this.open(trigger), delay);
   }
 
-  /** Cancel a pending hover-open. */
   cancelHover() {
     clearTimeout(this._timer);
   }
 
-  /**
-   * Open the flyout for a trigger.
-   * @param {HTMLElement} trigger
-   * @param {object} [options]
-   * @param {boolean} [options.locked]
-   * @param {boolean} [options.pinned]  Implies locked.
-   */
   open(trigger, { locked=false, pinned=false }={}) {
     clearTimeout(this._timer);
     const id = trigger.dataset.flyout;
+    // The bar may have been redrawn during the hover delay
+    if ( !trigger.isConnected ) trigger = document.querySelector(`#quickened-hud [data-flyout="${id}"]`);
+    if ( !trigger ) return this.close();
     const content = this.build(id);
     if ( !content ) return this.close();
     this.state = { id, trigger, locked: locked || pinned, pinned };
@@ -88,10 +72,7 @@ export class Flyout {
     this.#position();
   }
 
-  /**
-   * Rebuild the open flyout's content after the bar redrew (its trigger element was replaced).
-   * @param {HTMLElement} root  The bar, to find the new trigger in.
-   */
+  /** Rebuild the content after the bar redrew: its trigger element was replaced. */
   refresh(root) {
     if ( !this.state ) return;
     const trigger = root.querySelector(`[data-flyout="${this.state.id}"]`);
@@ -117,7 +98,6 @@ export class Flyout {
     dropOrphanTooltip();
   }
 
-  /** Pin the open flyout, or let it go: unpinned, it closes when the pointer leaves. */
   togglePin() {
     if ( !this.state ) return;
     const pinned = !this.state.pinned;
@@ -125,25 +105,20 @@ export class Flyout {
     this.element.classList.toggle("pinned", pinned);
   }
 
-  /** Lock if open on this trigger, otherwise open locked. */
   openLocked(trigger) {
     if ( this.state?.trigger === trigger ) this.state.locked = true;
     else this.open(trigger, { locked: true });
   }
 
-  /** Close after something in it was used, unless pinned. */
   used() {
     if ( !this.state?.pinned ) this.close();
   }
-
-  /* -------------------------------------------- */
 
   #fill(content) {
     if ( typeof content === "string" ) this.element.innerHTML = content;
     else this.element.replaceChildren(content);
   }
 
-  /** Place the flyout above the trigger (below it when the bar sits at the top), inside the window. */
   #position() {
     const trigger = this.state?.trigger;
     if ( !trigger ) return;
@@ -173,13 +148,11 @@ export class Flyout {
     el.style.top = `${Math.round(top)}px`;
   }
 
-  /** Close an unlocked flyout once the pointer is far from both the flyout and its trigger. */
   #onPointerMove(event) {
     if ( !this.state || this.state.locked ) return;
     const { clientX: x, clientY: y } = event;
     const near = rect => (x >= rect.left - LEAVE_BUFFER) && (x <= rect.right + LEAVE_BUFFER)
       && (y >= rect.top - LEAVE_BUFFER) && (y <= rect.bottom + LEAVE_BUFFER);
-    const inside = rect => (x >= rect.left) && (x <= rect.right) && (y >= rect.top) && (y <= rect.bottom);
     const f = this.element.getBoundingClientRect();
     const t = this.state.trigger.getBoundingClientRect();
     // The gap between trigger and flyout counts as inside, whether the flyout is above or below
@@ -187,13 +160,13 @@ export class Flyout {
     const gapBottom = Math.max(f.top, t.top);
     const bridge = new DOMRect(Math.min(f.left, t.left), gapTop,
       Math.max(f.right, t.right) - Math.min(f.left, t.left), Math.max(0, gapBottom - gapTop));
-    if ( inside(f) || inside(t) || inside(bridge) ) return;
-    if ( !near(f) && !near(t) ) this.close();
+    const onBridge = (x >= bridge.left) && (x <= bridge.right) && (y >= bridge.top) && (y <= bridge.bottom);
+    if ( !onBridge && !near(f) && !near(t) ) this.close();
   }
 
   #onKeyDown(event) {
     // While something is placed on the canvas, Esc cancels the placement, not the flyout
-    if ( document.body.classList.contains("qhud-placing") ) return;
+    if ( isPlacing() ) return;
     if ( (event.key === "Escape") && this.state ) {
       event.stopPropagation();
       event.preventDefault();
@@ -205,6 +178,6 @@ export class Flyout {
     event.preventDefault();
     // Macros have a menu of their own
     if ( event.target.closest(".qhud-macro-row") ) return;
-    if ( this.state?.locked ) this.close();
+    this.close();
   }
 }

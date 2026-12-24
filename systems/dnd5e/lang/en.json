@@ -7,9 +7,13 @@
     "Basic": "Basic",
     "Cantrips": "Cantrips",
     "Level": "Level {level}",
-    "AtWill": "At will",
+    "WithoutSlots": "No slot needed",
+    "FromItems": "From items and features",
     "CastAt": "Cast at level {level}",
+    "CastAtPact": "Cast at level {level} with a pact slot",
     "NoSlots": "No spell slots left for {name}.",
+    "HigherSlot": "{name}: no lower slot left, cast with a level {level} slot.",
+    "ReactionBaseLevel": "Midi-QOL casts an offered reaction at its normal level.",
     "TakesAction": "{name} takes the {action} action.",
     "Basics": {
       "Dash": "Dash",
@@ -37,7 +41,7 @@
         "Hint": "Attacks, saves, damage, healing and utility activities are used at once. Activities that need a choice still open the dialog."
       }
     },
-    "MidiTimeoutLow": "Midi-QOL gives {seconds} seconds to choose a reaction; at least 10 is recommended. {who} can raise “Reaction check timeout” in Midi-QOL’s settings.",
+    "MidiTimeoutLow": "Midi-QOL gives {seconds} seconds to choose a reaction; at least 10 is recommended. {who} can raise 'Reaction check timeout' in Midi-QOL's settings.",
     "MidiTimeoutWhoGM": "You",
     "MidiTimeoutWhoPlayer": "Your GM",
     "Legendary": "Legendary",

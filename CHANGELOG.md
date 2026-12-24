@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.1
+
+- New: **Items** and **Features** are on the combat bar too.
+- New: spells granted by items, feats and monster features have their own column in the spells menu, and spells with limited uses show how many are left.
+- New: when normal and pact slots share a level, you can choose which one to spend.
+- New: a message tells you when a spell is cast with a higher slot because the lower ones are gone.
+- Changed: a power with an amount to choose (Lay on Hands, Font of Magic) opens its window, and so does a concentration spell that would end another.
+- Changed: numbers of creatures with the same name no longer change when others appear or are removed.
+- Changed: a monster's ability shows in the column of each of its activities.
+- Changed: without Midi-QOL, an action outside your turn, such as an opportunity attack, spends the reaction.
+- Changed: Dodge ends by itself at the start of the next turn.
+- Fixed: effects that spend no slot, such as the next bolts of Call Lightning, were refused when slots ran out.
+- Fixed: a spent action could come back, or a reaction stay spent, when combatants joined or left the fight.
+- Fixed: the bar stayed on the old form after Wild Shape and other transformations.
+- Fixed: with Midi-QOL, the bar stayed hidden after an area spell until every save was rolled.
+- Fixed: with Midi-QOL, a second reaction offered to the same character stayed invisible, and an item offering two reactions always used the first.
+- Fixed: the reaction strip went off the top of the screen when the bar was there.
+- Fixed: turning an effect on or off did not refresh the bar, nor did hit points in the creature list.
+- Fixed: a double click on End turn could skip a turn, and stepping back a turn refilled legendary actions.
+- Fixed: the bar stayed hidden after leaving "Only with the keyboard shortcut".
+- Fixed: a dark bar got light labels and slots when Foundry's applications used the light theme.
+- Fixed: the Initiative button and the Macros button were missing outside your own turn, and Rest at 0 hit points.
+- Fixed: right-click closes any open menu, and creatures in a fight on another scene can be picked.
+- Fixed: errors now show a message instead of only a line in the console.
+
 ## 0.9.0
 
 - New: your macros are in a row inside the bar, in place of Foundry's hotbar: pages, lock, volume, menu, drag and drop, right-click menu and the 1-0 keys work as before. Foundry's hotbar comes back whenever the bar is hidden. The Macros setting can put them behind a button or leave them in Foundry's hotbar, and choices made in earlier versions are kept.

@@ -1,5 +1,5 @@
 # Attaches module.json and quickened-hud.zip to every release you publish on GitHub.
-# It never creates a release. Tag the release "v" + the version in module.json (e.g. v0.9.0).
+# Tag the release "v" + the version in module.json (e.g. v0.9.1): the download link needs that exact name.
 name: Release assets
 
 on:
@@ -18,8 +18,8 @@ jobs:
       - name: Check that the tag matches module.json
         run: |
           VERSION=$(jq -r .version module.json)
-          if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match module.json version $VERSION"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but module.json needs v$VERSION"
             exit 1
           fi
 

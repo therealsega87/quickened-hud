@@ -1,30 +1,24 @@
-/**
- * Reactions offered by other modules, through game.modules.get("quickened-hud").api.offerReaction().
- *
- * The bar only shows the choice: the calling module uses the chosen item itself. Whenever the bar cannot
- * show an offer, or stops being able to, the answer is "unavailable" and the module opens its own window.
- */
 import { getSetting } from "./settings.mjs";
 
 /**
+ * The bar only shows the choice: the calling module uses the chosen item itself. Whenever the bar cannot show
+ * an offer, or stops being able to, the answer is "unavailable" and the module opens its own window.
  * @typedef {object} ReactionAnswer
  * @property {"chosen"|"declined"|"timeout"|"cancelled"|"unavailable"} status
  * @property {Item} [item]          With "chosen".
  * @property {Activity} [activity]  With "chosen", when the system has activities.
+ * @property {string} [slot]        With "chosen", the slot picked for a spell cast at a higher level.
  */
 
-/** Open offers, oldest first. The bar shows an actor's oldest one. */
 const offers = [];
 
 let isOnBar = () => false;
 let rerender = () => {};
 
-/** Called once by the entry point. */
 export function setupOffers(options) {
   ({ isOnBar, rerender } = options);
 }
 
-/** An Item or Activity, given as document, uuid or item id, as {item, activity} of this actor. */
 function resolveEntry(actor, ref) {
   const doc = (typeof ref === "string") ? (actor.items.get(ref) ?? fromUuidSync(ref, { strict: false })) : ref;
   const isItem = doc?.documentName === "Item";
@@ -50,10 +44,9 @@ export function offerReaction({ actor, items, text="", timeout=null, signal=null
   if ( !entries.length || !getSetting("reactionsInBar") || !isOnBar(actor) ) return Promise.resolve({ status: "unavailable" });
 
   return new Promise(resolve => {
-    const seconds = Number(timeout) > 0 ? Number(timeout) : null;
+    const seconds = Number.isFinite(Number(timeout)) && (Number(timeout) > 0) ? Number(timeout) : null;
     const offer = {
       actor, entries, text: String(text ?? ""),
-      itemIds: new Set(entries.map(e => e.item.id)),
       deadline: seconds ? Date.now() + (seconds * 1000) : null,
       settle(answer) {
         const i = offers.indexOf(offer);
@@ -73,19 +66,21 @@ export function offerReaction({ actor, items, text="", timeout=null, signal=null
   });
 }
 
-/** The offer to show for this actor, if any. */
+/** The bar shows an actor's oldest offer. */
 export function currentOffer(actor) {
   return offers.find(o => o.actor.uuid === actor.uuid) ?? null;
 }
 
-/** Answer an offer with one of its items. */
-export function chooseOffer(offer, itemId, activityId) {
-  const entry = offer.entries.find(e => (e.item.id === itemId) && (!e.activity || (e.activity.id === activityId)))
-    ?? offer.entries.find(e => e.item.id === itemId);
-  offer.settle({ status: "chosen", item: entry.item, activity: entry.activity ?? entry.item.system.activities?.get(activityId) ?? null });
+/** The offered entry that a click on this item, activity or both stands for. */
+export function findOffered(entries, { itemId, activityId }) {
+  return entries.find(e => (e.item.id === itemId) && (!activityId || !e.activity || (e.activity.id === activityId))) ?? null;
 }
 
-/** After each redraw: hand back to their modules the offers the bar no longer shows. */
+export function chooseOffer(offer, entry, { activityId, slot }) {
+  const activity = entry.activity ?? entry.item.system.activities?.get(activityId) ?? null;
+  offer.settle({ status: "chosen", item: entry.item, activity, ...(slot ? { slot } : {}) });
+}
+
 export function releaseHiddenOffers() {
   for ( const offer of [...offers] ) {
     if ( !getSetting("reactionsInBar") || !isOnBar(offer.actor) ) offer.settle({ status: "unavailable" });

@@ -5,7 +5,7 @@ Quickened HUD has two parts:
 - **The core** (`scripts/`) draws the bar and its flyouts, places it on screen, follows the light or dark interface, shows the macros, tracks the turn economy in combat and handles every click. It knows nothing about any game system.
 - **An adapter** (`systems/<system id>/`) tells the core what a game system puts on the bar: which columns there are, what fills them, what the buttons open and how an item is used.
 
-When a world starts, the core reads every adapter's small manifest, picks the one whose id matches `game.system.id`, and loads that adapter only. A dnd5e world never loads another system's code, and the reverse.
+When a world starts, the core reads every adapter's small manifest, picks the one whose id matches `game.system.id`, and loads that adapter only.
 
 The dnd5e adapter in `systems/dnd5e/` is the reference: read it alongside this page.
 
@@ -50,22 +50,23 @@ Foundry only offers Quickened HUD on the systems listed in `relationships.system
 | Member | Required | What the core does with it |
 | --- | --- | --- |
 | `id` | yes | Matches the manifest id |
-| `columns` | yes | The bar's columns: `{ id, label, economy?, visible?, resting? }` |
+| `columns` | yes | The bar's columns: `{ id, label, economy?, visible?, resting?, counter?(actor) }` |
 | `layout` | yes | Order on the bar: `"col:<id>"`, `"btn:<id>"` and `"|"` for a separator. Macros and End turn follow it |
 | `explorationLayout` | no | Same as `layout`, for the shorter bar shown out of combat. The core adds the button that switches to the full bar, and an offered reaction's column |
 | `canExplore(actor)` | no | Which actors get the exploration bar. Default: all. dnd5e: characters only |
-| `buttons` | no | Buttons that open a flyout: `{ id, label, icon?, visible?(actor), render?(actor, h), flyout(actor, h), keepWhenIncapacitated? }` |
+| `buttons` | no | Buttons that open a flyout: `{ id, label, icon?, visible?(actor), render?(actor, h), flyout?(actor, h), keepWhenIncapacitated?, resting? }` |
 | `isSupportedActor(actor)` | yes | Which actors get a bar |
 | `getVitals(actor, { exploring })` | yes | Portrait zone: `{ name, img, hp?, stats?, badge? }` |
 | `getEntries(actor, state)` | yes | The entries of each column: `{ [columnId]: Entry[] }` |
 | `use(actor, data, event)` | yes | Uses an entry. `data` is the clicked element's dataset (`itemId`, `activityId`, `slot`...) |
+| `currentForm(character)` | no | The actor that stands in for a player's character now (dnd5e: its transformed form), or `null` |
 | `openSheet(actor, data)` | no | Right-click on an entry. Default: the item's sheet |
-| `onAction(action, data, event, actor)` | no | Any `data-action` in the adapter's own HTML other than `use` |
+| `onAction(action, data, event, actor)` | no | Any `data-action` other than `use`: in the adapter's own HTML, on stats and the badge from `getVitals`, and `counter` on a column's counter |
 | `tooltip(entry, direction, h)` | no | Tooltip attributes for an entry. Default: its name |
 | `promptColumn` | no | Id of the column where reactions offered by other modules (`offerReaction()`) appear. Without it players can only decline them |
 | `getState(actor)` | no | What automation reports now (see below) |
 | `economyStore` | no | `{ active(), handles?(actor, type), get(actor, type), set(actor, type, spent) }`: hands the record of some economy columns to another module. Columns it does not handle stay with the core |
-| `answerPrompt(actor, itemId)` | no | Answers an open reaction prompt with this item; returns `false` if it could not |
+| `answerPrompt(actor, entry, data)` | no | Answers an open reaction prompt with this one of its `entries`; returns `false` if it could not. `data` is the clicked element's dataset |
 | `declinePrompt(actor)` | no | "No reaction" on the prompt strip |
 | `afterRender(actor)` | no | Runs after each redraw (`actor` is `null` when the bar is hidden). dnd5e uses it to hide or bring back Midi-QOL's reaction window |
 | `reactionAdvice()` | no | Text added to the notice shown when "Reactions in the bar" is turned on |
@@ -75,7 +76,8 @@ Foundry only offers Quickened HUD on the systems listed in `relationships.system
 
 - `economy: true` gives the column a diamond on its label that tracks whether it was spent this turn. The core stores the record on the combatant and refreshes it when combat reaches that combatant's next turn. dnd5e tracks Action, Bonus and Reaction; a system with three actions per turn would declare its own columns.
 - `visible` is how many entries fit on the bar before a "+N" button opens the rest (default 2).
-- `resting: true` keeps the column outside the actor's own turn, when the bar shrinks. dnd5e keeps Reaction.
+- `resting: true` keeps the column outside the actor's own turn, when the bar shrinks. dnd5e keeps Reaction and Legendary. Buttons take it too.
+- `counter(actor)` returns `{ value, max }` or `null`: a row of dots on the label, for a column that spends points of its own. Clicks reach `onAction` as `counter`.
 - A column with no entries and no economy tracker is not drawn.
 
 ### Entries
@@ -104,24 +106,24 @@ The core puts `data-action="use"`, `data-item-id` and `data-activity-id` on each
 | --- | --- |
 | `incapacitated` | The bar greys out and its columns stop taking clicks, except buttons with `keepWhenIncapacitated`, macros, End turn and an offered reaction |
 | `waits: [{ name }]` | A "Waiting: N" badge on the bar's top edge, names in its tooltip |
-| `prompt: { column, itemIds, entries?, text?, deadline? }` | A reaction is offered: that column lights up and its slots with those items pulse. Clicking one calls `answerPrompt()`. With "Reactions in the bar" on, a strip above the bar shows `text` (what triggered it), the seconds left until `deadline` (a timestamp in ms) and a "No reaction" button |
+| `prompt: { column, entries, text?, deadline?, secondsLeft? }` | A reaction is offered: that column lights up and the slots of its `entries`, each `{ item, activity }`, pulse. Clicking one calls `answerPrompt()`. With "Reactions in the bar" on, a strip above the bar shows `text` (what triggered it), the seconds left (`secondsLeft()`, or until `deadline`, a timestamp in ms) and a "No reaction" button |
 | `slotClass(entry)` | Extra classes for a slot or row: `out-of-range` (red), `long-range` (amber) |
 
 The state is passed back to `getEntries(actor, state)`, so offered items can be put first in their column.
 
 ### Helpers given to HTML builders (`h`)
 
-`esc(text)`, `t(key)`, `header(titleHtml)` (the flyout header with its pin hints), `keyHints(keys)`, `tooltip(entry, direction)`, `slotClass(entry)`, `state`, `exploring` (is the exploration bar showing?).
+`esc(text)`, `t(key)`, `header(titleHtml)` (the flyout header with its pin hints), `keyHints(keys)`, `tooltip(entry, direction)`, `slotClass(entry)`, `isEmpty(entry)` (nothing left to use), `rowCount(entry)` (its uses and quantity, as HTML), `state`, `exploring` (is the exploration bar showing?).
 
 ### Context given to `init()`
 
-`MODULE_ID`, `getSetting(key)`, `rerender()`, `isOnBar(actor)`, `getCombatant(actor)`, `getEconomy(actor)`, `setSpent(actor, type, spent)`, `isActorsTurn(actor)`, `whilePlacing(fn)` (hides the bar while something is placed on the canvas), `loadStyles(url)`, `loadLanguage(url)`, `esc`, `t`, `keyHints`, `header`, `descriptionClass()` (class to add to a rich tooltip so it follows the "Item descriptions" setting).
+`MODULE_ID`, `getSetting(key)`, `rerender()`, `reportError(where, error)`, `isOnBar(actor)`, `getCombatant(actor, { started })` (`started: false` finds it before the fight starts too), `getEconomy(actor)`, `setSpent(actor, type, spent)`, `isActorsTurn(actor)`, `whilePlacing(fn)` (hides the bar while something is placed on the canvas, until `fn` settles or calls the `done()` it receives), `loadStyles(url)`, `loadLanguage(url)`, `esc`, `t`, `keyHints`, `header`, `descriptionClass()` (class to add to a rich tooltip so it follows the "Item descriptions" setting).
 
 An adapter loads its own styles and strings in `init()`: `context.loadStyles(new URL("./x.css", import.meta.url).href)`. Strings already translated by Foundry are kept, so a translation module wins over the English shipped with the adapter.
 
 ## Reactions in the bar
 
-The core setting "Reactions in the bar" is off by default. When it is on, the adapter should hide its automation's reaction window for the actor on the bar, keeping it open so its timer and answer still work, and show it again in every other case (`isOnBar(actor)` is false, the setting is off). The dnd5e adapter does this for Midi-QOL. Other modules do not need an adapter: they call `offerReaction()`, described in the README. For those offers the core fills `state.prompt` itself, with `prompt.entries` as `{ item, activity }`; `getEntries()` should put them in the `promptColumn`.
+The core setting "Reactions in the bar" is off by default. When it is on, the adapter should hide its automation's reaction window for the actor on the bar, keeping it open so its timer and answer still work, and show it again in every other case (`isOnBar(actor)` is false, the setting is off). The dnd5e adapter does this for Midi-QOL. Other modules do not need an adapter: they call `offerReaction()`, described in the README. For those offers the core fills `state.prompt` itself; `getEntries()` should put them in the `promptColumn`.
 
 ## Styling
 
@@ -134,3 +136,7 @@ The core's classes (`qhud-slot`, `qhud-row`, `qhud-row-main`, `qhud-list`, `qhud
 3. `getVitals`, `getEntries`, `use`: the bar works.
 4. Buttons and flyouts for the system's own lists (spells, focus spells, basic actions...).
 5. Add the manifest to `scripts/core/systems.mjs` and the system to `relationships.systems` in `module.json`.
+
+## Tests
+
+`node --test` (Node 22) runs the tests in `tests/`: no install, no Foundry. They cover the turn economy, spells and dialogs, offers, creature numbers and the bar's place. GitHub runs them on every push.

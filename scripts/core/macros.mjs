@@ -1,27 +1,20 @@
-/**
- * Foundry's hotbar inside the bar.
- *
- * The hotbar is only hidden with CSS and keeps working: clicks here are passed on to its own buttons,
- * so running macros, pages, lock and mute behave as Foundry does, and the 1-0 keys never stop working.
- * It comes back whenever the bar is not on screen.
- */
 import { getSetting } from "./settings.mjs";
 import { esc, flyoutHeader, t } from "./helpers.mjs";
 
-/** Where the macros are: "inside" the bar, behind a "button" on it, or in Foundry's own hotbar ("foundry"). */
 export const macroMode = () => ui.hotbar?.element ? getSetting("hotbar") : "foundry";
 
-/** Hide Foundry's hotbar while the bar stands in for it. */
+/**
+ * The hotbar is only hidden with CSS and keeps working: clicks here are passed on to its own buttons, so macros,
+ * pages, lock and mute behave as Foundry does, and the 1-0 keys never stop working.
+ */
 export function syncHotbar(barVisible) {
   document.body.classList.toggle("qhud-hide-hotbar", barVisible && (macroMode() !== "foundry"));
 }
 
-/** Click one of the hotbar's own elements. */
 export function clickHotbar(selector) {
   ui.hotbar?.element?.querySelector(selector)?.click();
 }
 
-/** The macro row under the bar's columns: volume and menu, ten slots, page and lock. */
 export function renderMacroRow() {
   const hotbar = ui.hotbar;
   const slots = (hotbar.slots ?? []).map(s => {
@@ -47,10 +40,8 @@ export function renderMacroRow() {
   </div>`;
 }
 
-/** The Macros button's flyout: the current page as a list, with arrows to change page. */
 export function buildMacroFlyout() {
   const slots = ui.hotbar?.slots ?? [];
-  // Filled slots, plus the first empty one as a drop target
   const firstEmpty = slots.find(s => !s.macro);
   const rows = slots.filter(s => s.macro || (s === firstEmpty)).map(s => {
     if ( !s.macro ) return `<div class="qhud-row empty" data-macro-slot="${s.slot}"><span class="qhud-row-main"><span class="qhud-key">${s.key}</span>
@@ -68,13 +59,14 @@ export function buildMacroFlyout() {
     <p class="qhud-note">${t("QHUD.MacroHint")}</p>`;
 }
 
-/**
- * Right-click menu (edit, remove, delete) and drag and drop on the macros of an element, as on Foundry's hotbar.
- * @param {HTMLElement} root  The bar or its flyout.
- */
-export function activateMacros(root) {
+/** Right-click menu and drag and drop, as on Foundry's hotbar. */
+export function activateMacros(roots) {
   const options = ui.hotbar?._getContextMenuOptions?.() ?? [];
   Hooks.callAll("getMacroContextOptions", ui.hotbar, options);
+  for ( const root of roots ) activateRoot(root, options);
+}
+
+function activateRoot(root, options) {
   new foundry.applications.ux.ContextMenu.implementation(root, ".qhud-macro.full, .qhud-macro-row", options, { fixed: true, jQuery: false });
 
   root.addEventListener("dragstart", event => {
@@ -96,7 +88,6 @@ export function activateMacros(root) {
   });
 }
 
-/** Assign what was dropped to a slot: macros move, other documents get a macro that uses or opens them. */
 async function dropOnSlot(event, slot) {
   event.preventDefault();
   if ( ui.hotbar.locked ) return ui.notifications.warn("HOTBAR.IsLocked", { localize: true });
@@ -108,8 +99,11 @@ async function dropOnSlot(event, slot) {
   const doc = await cls?.fromDropData(data);
   if ( !doc ) return;
   let macro;
-  if ( data.type === "Macro" ) macro = game.macros.has(doc.id) ? doc : await cls.create(doc.toObject());
-  else if ( data.type === "RollTable" ) macro = await ui.hotbar._createRollTableRollMacro(doc);
-  else macro = await ui.hotbar._createDocumentSheetToggle(doc);
+  if ( data.type === "Macro" ) {
+    if ( doc.inCompendium ) macro = await cls.create(game.macros.fromCompendium(doc));
+    else macro = game.macros.has(doc.id) ? doc : await cls.create(doc.toObject());
+  }
+  else if ( data.type === "RollTable" ) macro = await ui.hotbar._createRollTableRollMacro?.(doc);
+  else macro = await ui.hotbar._createDocumentSheetToggle?.(doc);
   if ( macro ) await game.user.assignHotbarMacro(macro, slot, { fromSlot: data.slot });
 }

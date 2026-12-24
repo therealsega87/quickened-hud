@@ -1,6 +1,3 @@
-/* Quickened HUD: dnd5e adapter styles. Loaded only on dnd5e worlds. */
-
-/* Spells button */
 .qhud-spells { width: auto; min-width: 84px; padding: 0 8px; gap: 8px; justify-content: flex-start; font-size: 18px; background: #2d2238; }
 .qhud-dots { display: flex; flex-direction: column; gap: 2px; }
 .qhud-dotrow { display: flex; align-items: center; gap: 2px; font-size: 9px; line-height: 8px; color: var(--qhud-subtle); }
@@ -15,15 +12,11 @@
 .qhud-dotrow i.full, .qhud-pips i.full { background: var(--qhud-accent); border-color: var(--qhud-accent); }
 .qhud-dotrow i.pact.full, .qhud-pips i.pact.full { background: #a07ee0; border-color: #a07ee0; }
 
-/* Many slot levels: level number, then slots left */
 .qhud-slot-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 1px 7px; font-size: 11px; line-height: 11px; color: var(--qhud-accent); }
 .qhud-slot-grid b { margin-right: 3px; font-size: 8px; font-weight: 400; color: var(--qhud-subtle); }
 .qhud-slot-grid .none { color: var(--qhud-subtle); opacity: 0.6; }
 
-/* Spells flyout */
-/* Columns wrap when they do not fit side by side, and the whole flyout scrolls */
 .qhud-lvls { display: flex; flex-wrap: wrap; gap: 12px; }
-/* As wide as the row with the most upcast buttons, so names stay readable */
 .qhud-lvl { width: max-content; min-width: 210px; }
 .qhud-lvl .qhud-row-main .qhud-row-name { flex: 1 0 auto; max-width: 150px; }
 .qhud-lvl-head {
@@ -62,22 +55,18 @@
 .qhud-up.pact { border-color: #8a6bc7; }
 #quickened-hud-flyout .qhud-up:hover { background: var(--qhud-accent); border-color: var(--qhud-accent); color: var(--color-cool-5, #0b0a13); font-weight: 600; }
 
-/* Light interface */
-.theme-light .qhud-spells { background: #e6dcef; }
-.theme-light .qhud-spells { color: var(--color-dark-2, #2a2a2a); }
-.theme-light .qhud-lvl-head { color: var(--color-dark-3, #444); }
-.theme-light .qhud-tag, .theme-light .qhud-up { color: var(--color-dark-3, #444); }
-.theme-light .qhud-tag.bonus { color: #2f7a35; }
-.theme-light .qhud-tag.reaction { color: #6a4bb0; }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-spells { background: #e6dcef; color: var(--color-dark-2, #2a2a2a); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-lvl-head { color: var(--color-dark-3, #444); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light :is(.qhud-tag, .qhud-up) { color: var(--color-dark-3, #444); }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-tag.bonus { color: #2f7a35; }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-tag.reaction { color: #6a4bb0; }
 
-/* Death saves */
 .qhud-death { flex-direction: column; gap: 2px; border-color: #b33a2c; font-size: 13px; color: #e0705f; }
 .qhud-death-marks { font-size: 0; line-height: 0; }
 .qhud-death-marks i { display: inline-block; width: 6px; height: 6px; margin: 1px; border-radius: 50%; border: 1px solid var(--qhud-subtle); }
 .qhud-death-marks i.ok.full { background: #4a9c50; border-color: #4a9c50; }
 .qhud-death-marks i.ko.full { background: #b33a2c; border-color: #b33a2c; }
 
-/* Checks flyout */
 .qhud-check-row { height: 26px; padding: 0 4px; font-size: 13px; }
 .qhud-check-cols { display: flex; gap: 6px; margin-left: auto; }
 .qhud-check-cols span { width: 34px; text-align: center; }
@@ -99,7 +88,7 @@
 .qhud-prof.p05 { background: linear-gradient(90deg, var(--qhud-accent) 50%, transparent 50%); border-color: var(--qhud-accent); }
 .qhud-prof.p1 { background: var(--qhud-accent); border-color: var(--qhud-accent); }
 .qhud-prof.p2 { background: var(--qhud-accent); border-color: var(--qhud-accent); box-shadow: 0 0 0 2px var(--qhud-bg), 0 0 0 3px var(--qhud-accent); }
-.theme-light .qhud-death { color: #a02a1e; }
+:where(#quickened-hud, #quickened-hud-flyout).theme-light .qhud-death { color: #a02a1e; }
 .qhud-check-row .qhud-row-name { flex: 1; }
 .qhud-check-row .qhud-roll + .qhud-roll { margin-left: 6px; }
 .qhud-end-note { margin-left: auto; }

@@ -1,16 +1,5 @@
-/**
- * Game systems Quickened HUD can run on.
- *
- * Each system has a small manifest, read at startup, and an adapter, loaded only when the world
- * runs that system. A world on dnd5e never loads another system's adapter, and the reverse.
- *
- * Another module can add a system: listen to the "quickened-hud.registerSystems" hook (at load time
- * or in its own "init"; the hook is called at "setup") and call the function it receives with a manifest.
- * See ADAPTERS.md.
- */
 import dnd5e from "../../systems/dnd5e/manifest.mjs";
 
-/** Manifests shipped with the module, by system id. */
 const BUILT_IN = [dnd5e];
 
 /**
@@ -21,8 +10,7 @@ const BUILT_IN = [dnd5e];
  */
 
 /**
- * The manifest for the world's game system, if Quickened HUD supports it.
- * Built-in manifests can be replaced by a module that registers one with the same id.
+ * The manifest for the world's game system, or null. A module can add or replace one: see ADAPTERS.md.
  * @returns {SystemManifest|null}
  */
 export function findSystem() {
@@ -34,5 +22,5 @@ export function findSystem() {
     }
     manifests.set(manifest.id, manifest);
   });
-  return manifests.get(game.system?.id) ?? null;
+  return manifests.get(game.system.id) ?? null;
 }
